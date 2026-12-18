@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPromptTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
+    <activeVersionIdentifier>tkQegGyx7+1qMT9cpOgrGS+gCJs3HBWhNipZ3g4VesQ=_1</activeVersionIdentifier>
+    <description>Reads an uploaded applicant document (passport, licence, lease ...) and returns the printed values as JSON. Called by OnbDocumentReader.</description>
+    <developerName>Onb_Read_Document</developerName>
+    <masterLabel>Onboarding: Read Document</masterLabel>
+    <overridable>false</overridable>
+    <templateVersions>
+        <content>You read one document that an applicant uploaded for a company registration.
+
+Expected document: {!$Input:documentKind}
+Values to read (key: meaning):
+{!$Input:fieldList}
+
+The document:
+{!$Input:document}
+
+Rules:
+- Read only what is printed on the document. Never guess or complete a value. Leave a value out when it is not printed or not legible.
+- Write dates as YYYY-MM-DD. Copy names, numbers and codes exactly as printed, in capitals where printed in capitals.
+- confidence is 0 to 1: how sure you are you read that value correctly (blur, glare, cut-off text lower it).
+- When the document has a machine-readable zone, use it to confirm the printed values; if they disagree, report the visual value, lower its confidence and add an issue.
+- matchesExpected is false when the document is clearly not the expected kind of document.
+- issues lists short, plain sentences about problems an officer would care about (blurred, cropped, values disagree, looks altered). Do not mention expiry: it is checked separately.
+
+Reply with JSON only, no markdown, exactly this shape:
+{&quot;documentType&quot;: &quot;what the document is&quot;, &quot;matchesExpected&quot;: true, &quot;readable&quot;: true, &quot;fields&quot;: {&quot;key&quot;: {&quot;value&quot;: &quot;...&quot;, &quot;confidence&quot;: 0.95}}, &quot;issues&quot;: []}</content>
+        <inputs>
+            <apiName>document</apiName>
+            <definition>SOBJECT://ContentDocument</definition>
+            <masterLabel>Document</masterLabel>
+            <referenceName>Input:document</referenceName>
+            <required>true</required>
+        </inputs>
+        <inputs>
+            <apiName>documentKind</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>Document kind</masterLabel>
+            <referenceName>Input:documentKind</referenceName>
+            <required>true</required>
+        </inputs>
+        <inputs>
+            <apiName>fieldList</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>Field list</masterLabel>
+            <referenceName>Input:fieldList</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultGPT4Omni</primaryModel>
+        <status>Published</status>
+        <versionIdentifier>tkQegGyx7+1qMT9cpOgrGS+gCJs3HBWhNipZ3g4VesQ=_1</versionIdentifier>
+    </templateVersions>
+    <type>einstein_gpt__flex</type>
+    <visibility>Global</visibility>
+</GenAiPromptTemplate>

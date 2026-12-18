@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Contact &amp; location</label>
+    <protected>false</protected>
+    <values>
+        <field>Step_Key__c</field>
+        <value xsi:type="xsd:string">initial</value>
+    </values>
+    <values>
+        <field>Section_Key__c</field>
+        <value xsi:type="xsd:string">contact</value>
+    </values>
+    <values>
+        <field>Title__c</field>
+        <value xsi:type="xsd:string">Contact &amp; location</value>
+    </values>
+    <values>
+        <field>Description__c</field>
+        <value xsi:type="xsd:string">Where the Authority reaches you and where the company will operate.</value>
+    </values>
+    <values>
+        <field>Order__c</field>
+        <value xsi:type="xsd:double">50</value>
+    </values>
+    <values>
+        <field>When_Json__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Alert_Kind__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Alert_Text__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Alert_Link_Label__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Alert_Link_Act__c</field>
+        <value xsi:nil="true"/>
+    </values>
+</CustomMetadata>

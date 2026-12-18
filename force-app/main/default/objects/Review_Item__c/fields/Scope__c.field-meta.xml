@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Scope__c</fullName>
+    <label>Scope</label>
+    <required>false</required>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>step</fullName>
+                <default>false</default>
+                <label>Whole step</label>
+            </value>
+            <value>
+                <fullName>fields</fullName>
+                <default>true</default>
+                <label>Fields</label>
+            </value>
+            <value>
+                <fullName>docs</fullName>
+                <default>false</default>
+                <label>Documents</label>
+            </value>
+            <value>
+                <fullName>record</fullName>
+                <default>false</default>
+                <label>One record</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+</CustomField>

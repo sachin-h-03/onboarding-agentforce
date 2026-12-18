@@ -1,0 +1,56 @@
+<template>
+    <section class={vm.cls} data-focus-key={vm.focusKey} tabindex="-1" aria-labelledby="na-title">
+        <div class="na-panel__head">
+            <span class="na-panel__icon"><c-onb-icon name={vm.icon}></c-onb-icon></span>
+            <div class="grow">
+                <div class="na-panel__eyebrow"><span class="eyebrow">Name approval</span><span class={vm.badgeCls}>{vm.badge}</span></div>
+                <h4 id="na-title" class="na-panel__title">{vm.title}</h4>
+                <p class="na-panel__text">{vm.text}</p>
+            </div>
+            <button lwc:if={vm.hasRequest} type="button" class="btn btn-secondary btn-sm na-panel__view" aria-label="View details of the name approval request" onclick={viewDetails}><c-onb-icon name="eye" size="sm"></c-onb-icon>View details</button>
+        </div>
+
+        <dl lwc:if={vm.hasMeta} class="na-meta">
+            <template for:each={vm.meta} for:item="m">
+                <div key={m.key}><dt>{m.label}</dt><dd><span lwc:if={m.mono} class="mono">{m.value}</span><template lwc:else>{m.value}</template></dd></div>
+            </template>
+        </dl>
+
+        <ul lwc:if={vm.hasNames} class="na-names" aria-label="Proposed names">
+            <template for:each={vm.names} for:item="n">
+                <li key={n.key} class={n.cls}>
+                    <span class="na-name__label">{n.label}</span>
+                    <span class="grow"><span class="na-name__en">{n.en}</span><span lwc:if={n.ar} class="na-name__ar" dir="rtl" lang="ar">{n.ar}</span></span>
+                    <span lwc:if={n.tag} class="na-name__tag"><c-onb-icon lwc:if={n.approved} name="check" size="sm"></c-onb-icon>{n.tag}</span>
+                </li>
+            </template>
+        </ul>
+
+        <!-- Rejected: what the Authority said about each name -->
+        <div lwc:if={vm.hasReasons} class="na-reasons">
+            <div class="alert__title"><c-onb-icon name="message" size="sm"></c-onb-icon> Authority comments</div>
+            <p lwc:if={vm.comment} class="text-sm" style="margin:4px 0 8px">{vm.comment}</p>
+            <ul>
+                <template for:each={vm.prevReasons} for:item="r"><li key={r.key}><span class="fw-medium">{r.label} · {r.en}</span><span class="text-sm text-muted">{r.reason}</span></li></template>
+            </ul>
+        </div>
+
+        <!-- Not submitted / rejected: submit or resubmit -->
+        <div lwc:if={vm.showSubmit} class="na-actions">
+            <div lwc:if={vm.hasBlockers} class={vm.blockersCls}>
+                <div class="text-sm fw-medium">Before you can send the names:</div>
+                <ul><template for:each={vm.blockers} for:item="b"><li key={b.key}><a lwc:if={b.target} href="#" data-target={b.target} onclick={handleFocus}>{b.text}</a><template lwc:else>{b.text}</template></li></template></ul>
+            </div>
+            <button type="button" class={submitCls} disabled={submitDisabled} onclick={handleSubmit}><c-onb-icon name="send" size="sm"></c-onb-icon>{vm.submitLabel}</button>
+        </div>
+
+        <!-- Demonstration only: stands in for the Authority's decision -->
+        <div lwc:if={vm.demo} class="demo-box" role="group" aria-label="Demonstration controls">
+            <span class="demo-box__label"><c-onb-icon name="settings" size="sm"></c-onb-icon>Demo · simulate the Authority’s decision</span>
+            <template for:each={vm.demoNames} for:item="d">
+                <button key={d.key} type="button" class="btn btn-secondary btn-sm" data-which={d.key} onclick={handleApprove}><c-onb-icon name="check" size="sm"></c-onb-icon>{d.label}</button>
+            </template>
+            <button type="button" class="btn btn-danger-ghost btn-sm" onclick={handleReject}><c-onb-icon name="x-circle" size="sm"></c-onb-icon>Reject both</button>
+        </div>
+    </section>
+</template>

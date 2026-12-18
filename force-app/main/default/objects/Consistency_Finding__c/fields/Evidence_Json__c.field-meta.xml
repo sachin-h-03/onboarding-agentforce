@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Evidence_Json__c</fullName>
+    <description>Supporting data as JSON, e.g. the document read by AI (documentId, contentDocumentId).</description>
+    <label>Evidence</label>
+    <length>32768</length>
+    <visibleLines>5</visibleLines>
+    <trackTrending>false</trackTrending>
+    <type>LongTextArea</type>
+</CustomField>

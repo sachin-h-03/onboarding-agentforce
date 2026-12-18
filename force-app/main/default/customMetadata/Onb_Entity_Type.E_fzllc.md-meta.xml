@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Free zone company (FZ-LLC)</label>
+    <protected>false</protected>
+    <values>
+        <field>Code__c</field>
+        <value xsi:type="xsd:string">fzllc</value>
+    </values>
+    <values>
+        <field>Legal_Form__c</field>
+        <value xsi:type="xsd:string">FZ-LLC</value>
+    </values>
+    <values>
+        <field>Description__c</field>
+        <value xsi:type="xsd:string">A new limited liability company owned by one or more shareholders - individuals or companies.</value>
+    </values>
+    <values>
+        <field>Requires_Name_Approval__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Has_Share_Capital__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Role_Rules_Json__c</field>
+        <value xsi:type="xsd:string">[[&quot;General Manager&quot;,1,&quot;General Manager&quot;],[&quot;Director&quot;,2,&quot;At least 2 Directors&quot;],[&quot;Secretary&quot;,1,&quot;Secretary&quot;]]</value>
+    </values>
+</CustomMetadata>

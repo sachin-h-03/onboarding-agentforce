@@ -1,0 +1,30 @@
+<template>
+    <c-onb-section title="Your corrections" desc={vm.sub}>
+        <ul class="corr-sums">
+            <template for:each={vm.items} for:item="it">
+                <li key={it.key} class={it.cls}><span class="corr-sum__mark"><c-onb-icon name={it.icon} size="sm"></c-onb-icon></span>
+                    <div class="grow">
+                        <div class="row-between wrap" style="gap:8px"><span class="fw-medium">{it.title}</span>
+                            <button lwc:if={it.done} type="button" class="btn btn-link btn-sm" data-index={it.goto} onclick={handleGoto}><c-onb-icon name="edit" size="sm"></c-onb-icon>Change</button>
+                            <button lwc:else type="button" class="btn btn-secondary btn-sm" data-index={it.goto} onclick={handleGoto}>Correct now</button></div>
+                        <ul lwc:if={it.done} class="corr-sum__changes">
+                            <template for:each={it.changes} for:item="r">
+                                <li key={r.key}>
+                                    <template lwc:if={r.isFile}><c-onb-icon name="file-check" size="sm"></c-onb-icon> New file: <strong>{r.text}</strong></template>
+                                    <template lwc:elseif={r.isDiff}><template lwc:if={r.who}><strong>{r.who}</strong> · </template><span class="text-muted">{r.label}:</span> <s>{r.from}</s> → <strong>{r.to}</strong></template>
+                                    <template lwc:elseif={r.isNote}><c-onb-icon name="message" size="sm"></c-onb-icon> Your note: “{r.text}”</template>
+                                    <template lwc:else>{r.text}<strong lwc:if={r.strong}>{r.strong}</strong></template>
+                                </li>
+                            </template>
+                        </ul>
+                        <p lwc:else class="text-sm text-muted" style="margin-top:2px">{it.comment}</p>
+                    </div></li>
+            </template>
+        </ul>
+    </c-onb-section>
+    <c-onb-section title="Declaration">
+        <div class={declCls} data-focus-key="f-corrDeclaration" tabindex="-1"><label class="check"><input type="checkbox" checked={vm.declaration} onchange={handleCheck}><span>{text}</span></label>
+            <p lwc:if={vm.declarationError} class="error-msg"><c-onb-icon name="alert"></c-onb-icon><span>Confirm the declaration to resubmit.</span></p></div>
+    </c-onb-section>
+    <div class="alert alert--info"><c-onb-icon name="info"></c-onb-icon><div>After you resubmit, the application goes back to the {vm.officer}. Only the items above are re-checked - you don’t join the back of the queue.</div></div>
+</template>

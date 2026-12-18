@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Holders__c</fullName>
+    <description>Driving question: who will own the company (FZ-LLC only).</description>
+    <label>Shareholder Types</label>
+    <required>false</required>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>individuals</fullName>
+                <default>false</default>
+                <label>Individuals only</label>
+            </value>
+            <value>
+                <fullName>corporates</fullName>
+                <default>false</default>
+                <label>Companies only</label>
+            </value>
+            <value>
+                <fullName>mixed</fullName>
+                <default>false</default>
+                <label>Individuals and companies</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+</CustomField>

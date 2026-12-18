@@ -1,0 +1,21 @@
+<template>
+    <c-onb-section title="Fee summary" desc={note}>
+        <div lwc:if={fees.hasWaiver} class="alert alert--success" style="margin-bottom:16px"><c-onb-icon name="check-circle"></c-onb-icon>
+            <div><div class="alert__title">Licence fee waived for the first year</div>{waiverText}</div></div>
+        <table class="fee-table"><tbody>
+            <template for:each={fees.lines} for:item="f"><tr key={f.key} class={f.rowCls}><td>{f.label}<div lwc:if={f.note} class="text-xs text-muted">{f.note}</div></td><td><span lwc:if={f.waived} class="fee-was">{f.originalLabel}</span>{f.amountLabel}</td></tr></template>
+            <template lwc:if={fees.hasVat}>
+                <tr><td>Subtotal</td><td>{fees.netLabel}</td></tr>
+                <tr><td>VAT {fees.vatPct}</td><td>{fees.vatLabel}</td></tr>
+            </template>
+            <tr class="total"><td>Total to pay now</td><td>{fees.totalLabel}</td></tr>
+        </tbody></table>
+    </c-onb-section>
+    <c-onb-section title="Payment option">
+        <c-onb-key-value lwc:if={readOnly} fields={payFields} values={values}></c-onb-key-value>
+        <template lwc:else>
+            <div class="field-grid"><c-onb-field field={payField} values={values} error={error}></c-onb-field></div>
+            <div class="alert alert--info" style="margin-top:16px"><c-onb-icon name="lock"></c-onb-icon><div>{gatewayNote}</div></div>
+        </template>
+    </c-onb-section>
+</template>

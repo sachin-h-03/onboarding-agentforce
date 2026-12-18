@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <classAccesses>
+        <apexClass>OnbPortalAiController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>OnbCreateDraftApplicationAction</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>OnbEvaluateSetupOptionsAction</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>OnbGetApplicationReadinessAction</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>OnbGetFeeEstimateAction</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>OnbGetMyApplicationsAction</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>OnbGetOpenReturnItemsAction</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>OnbSaveApplicationChangesAction</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>OnbSetBusinessActivitiesAction</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>OnbUpdateApplicationFieldsAction</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <description>Lets signed-in portal applicants run the Entity Concierge agent actions when the chat runs them in the applicant's context. Each action still decides identity and record access itself (OnbAccess).</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>Onboarding Portal Agent Actions</label>
+</PermissionSet>

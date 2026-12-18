@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Party__c</fullName>
+    <description>The party this document is about, e.g. a passport.</description>
+    <label>Party</label>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <referenceTo>Entity_Party__c</referenceTo>
+    <relationshipLabel>Documents</relationshipLabel>
+    <relationshipName>Documents</relationshipName>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>

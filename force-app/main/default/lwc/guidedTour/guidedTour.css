@@ -1,0 +1,113 @@
+/* c-guided-tour - self-contained styles. Theme through inherited custom properties:
+   --gt-accent, --gt-accent-ink, --gt-surface, --gt-text, --gt-muted, --gt-scrim, --gt-radius, --gt-font */
+:host {
+    --_accent: var(--gt-accent, #0176d3);
+    --_accent-ink: var(--gt-accent-ink, #ffffff);
+    --_surface: var(--gt-surface, #ffffff);
+    --_text: var(--gt-text, #1f2328);
+    --_muted: var(--gt-muted, #5c6470);
+    --_scrim: var(--gt-scrim, rgba(16, 18, 22, 0.55));
+    --_radius: var(--gt-radius, 14px);
+    --_font: var(--gt-font, inherit);
+    --_ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.gt-root { position: fixed; inset: 0; font-family: var(--_font); color: var(--_text); }
+.gt-blocker { position: absolute; inset: 0; background: transparent; }
+
+/* full dim when there is no target */
+.gt-dim { position: fixed; inset: 0; background: var(--_scrim); pointer-events: none; animation: gt-fade 200ms var(--_ease) both; }
+
+/* spotlight: a transparent hole with the scrim drawn by its shadow */
+.gt-spot {
+    position: fixed; border-radius: 12px; pointer-events: none;
+    box-shadow: 0 0 0 2px var(--_accent), 0 0 0 6px color-mix(in srgb, var(--_accent) 22%, transparent), 0 0 0 200vmax var(--_scrim);
+    transition: top 320ms var(--_ease), left 320ms var(--_ease), width 320ms var(--_ease), height 320ms var(--_ease);
+}
+
+/* popover */
+.gt-pop {
+    position: fixed; width: min(380px, calc(100vw - 24px)); box-sizing: border-box;
+    background: var(--_surface); border-radius: var(--_radius); padding: 18px 20px 16px;
+    box-shadow: 0 18px 48px rgba(16, 18, 22, 0.22), 0 2px 6px rgba(16, 18, 22, 0.08);
+    outline: none; animation: gt-pop 260ms var(--_ease) both;
+}
+.gt-pop--measuring { animation: none; }
+.gt-pop--center { top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(440px, calc(100vw - 24px)); animation: gt-fade 220ms var(--_ease) both; }
+.gt-pop--sheet {
+    left: 0; right: 0; bottom: 0; top: auto; width: auto; border-radius: var(--_radius) var(--_radius) 0 0;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); animation: gt-sheet 260ms var(--_ease) both;
+}
+
+.gt-arrow { position: absolute; width: 14px; height: 14px; background: var(--_surface); transform: rotate(45deg); border-radius: 2px; }
+.gt-pop--bottom .gt-arrow { top: -6px; margin-left: -7px; }
+.gt-pop--top .gt-arrow { bottom: -6px; margin-left: -7px; }
+.gt-pop--right .gt-arrow { left: -6px; margin-top: -7px; }
+.gt-pop--left .gt-arrow { right: -6px; margin-top: -7px; }
+
+.gt-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.gt-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--_accent); }
+.gt-x {
+    flex: none; width: 30px; height: 30px; display: inline-grid; place-items: center; border: 0; border-radius: 50%;
+    background: transparent; color: var(--_muted); cursor: pointer; margin: -6px -8px -6px 0;
+}
+.gt-x:hover { background: rgba(0, 0, 0, 0.05); color: var(--_text); }
+
+.gt-title { margin: 0 0 6px; font-size: 18px; line-height: 1.3; font-weight: 600; color: var(--_text); }
+.gt-body { font-size: 14px; line-height: 1.55; color: var(--_muted); }
+.gt-body p { margin: 0; }
+.gt-list { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.gt-list li { position: relative; padding-left: 18px; }
+.gt-list li::before { content: ""; position: absolute; left: 2px; top: 0.6em; width: 6px; height: 6px; border-radius: 50%; background: var(--_accent); }
+
+.gt-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.gt-dots { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.gt-dot { width: 6px; height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.14); transition: width 220ms var(--_ease), background 220ms var(--_ease); }
+.gt-dot.is-done { background: color-mix(in srgb, var(--_accent) 45%, transparent); }
+.gt-dot.is-on { width: 18px; background: var(--_accent); }
+.gt-btns { display: flex; gap: 8px; margin-left: auto; }
+
+.gt-btn {
+    font: inherit; font-size: 14px; font-weight: 600; line-height: 1; padding: 10px 16px; border-radius: 999px;
+    border: 1px solid transparent; cursor: pointer; transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.gt-btn--primary { background: var(--_accent); color: var(--_accent-ink); }
+.gt-btn--primary:hover { background: color-mix(in srgb, var(--_accent) 88%, #000); }
+.gt-btn--secondary { background: transparent; border-color: rgba(0, 0, 0, 0.16); color: var(--_text); }
+.gt-btn--secondary:hover { background: rgba(0, 0, 0, 0.04); }
+.gt-btn--ghost { background: transparent; color: var(--_muted); padding-inline: 10px; }
+.gt-btn--ghost:hover { color: var(--_text); }
+.gt-btn:focus-visible, .gt-x:focus-visible { outline: 2px solid var(--_accent); outline-offset: 2px; }
+
+.gt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* launcher: round “?” button, the label slides out on hover / keyboard focus */
+.gt-launcher {
+    position: fixed; right: var(--gt-launcher-right, 24px); bottom: var(--gt-launcher-bottom, 24px); z-index: var(--gt-launcher-z, 40);
+    display: inline-flex; align-items: center; height: 48px; padding: 0 14px; gap: 0; border: 0; border-radius: 999px; cursor: pointer;
+    font: inherit; font-family: var(--_font); font-size: 14px; font-weight: 600; color: var(--_accent-ink); background: var(--_accent);
+    box-shadow: 0 8px 24px rgba(16, 18, 22, 0.22), 0 2px 6px rgba(16, 18, 22, 0.12);
+    transition: gap 260ms var(--_ease), transform 200ms var(--_ease), box-shadow 200ms var(--_ease);
+    animation: gt-fade 300ms var(--_ease) both;
+}
+.gt-launcher__icon { display: inline-grid; place-items: center; width: 20px; height: 20px; flex: none; }
+.gt-launcher__label { max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; transition: max-width 300ms var(--_ease), opacity 200ms var(--_ease); }
+.gt-launcher:hover, .gt-launcher:focus-visible { gap: 8px; transform: translateY(-2px); box-shadow: 0 12px 28px rgba(16, 18, 22, 0.26), 0 2px 6px rgba(16, 18, 22, 0.12); }
+.gt-launcher:hover .gt-launcher__label, .gt-launcher:focus-visible .gt-launcher__label { max-width: 220px; opacity: 1; }
+.gt-launcher:focus-visible { outline: 2px solid var(--_accent); outline-offset: 3px; }
+/* not seen yet: a soft pulse invites the first look */
+.gt-launcher.is-new::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--_accent) 55%, transparent); animation: gt-pulse 2s var(--_ease) infinite;
+}
+@keyframes gt-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--_accent) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 14px transparent; } }
+
+@keyframes gt-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes gt-pop { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes gt-sheet { from { transform: translateY(100%); } to { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .gt-spot, .gt-dot { transition: none; }
+    .gt-pop, .gt-dim, .gt-launcher, .gt-launcher.is-new::after { animation: none; }
+    .gt-launcher, .gt-launcher__label { transition: none; }
+}

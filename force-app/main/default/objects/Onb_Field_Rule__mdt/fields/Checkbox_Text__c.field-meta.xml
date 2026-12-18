@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Checkbox_Text__c</fullName>
+    <description>Checkbox fields: text next to the box.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>Checkbox text</label>
+    <length>32768</length>
+    <type>LongTextArea</type>
+    <visibleLines>4</visibleLines>
+</CustomField>

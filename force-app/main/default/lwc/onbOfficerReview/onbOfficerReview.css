@@ -1,0 +1,3 @@
+:host { display: block; }
+.onb-officer-review { padding: 16px; border-radius: 4px; }
+.onb-officer-review__loading { position: relative; min-height: 160px; }

@@ -1,0 +1,22 @@
+# Ignore everything...
+/*
+
+# ...except these
+!/force-app/
+!/.gitignore
+!/sfdx-project.json
+!/.forceignore
+!/static-build/
+
+# Never commit these, even inside force-app
+.DS_Store
+**/lwc/jsconfig.json
+**/__tests__/__snapshots__/
+.claude/settings.local.json
+
+# Local org backups taken before risky deploys
+.rollback/
+
+# Static build: commit the build setup, not its dependencies or output
+static-build/node_modules/
+static-build/dist/

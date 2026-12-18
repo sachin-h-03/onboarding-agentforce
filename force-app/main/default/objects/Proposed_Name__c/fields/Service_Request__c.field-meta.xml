@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Service_Request__c</fullName>
+    <label>Service Request</label>
+    <referenceTo>Service_Request__c</referenceTo>
+    <relationshipLabel>Proposed Names</relationshipLabel>
+    <relationshipName>Proposed_Names</relationshipName>
+    <relationshipOrder>0</relationshipOrder>
+    <reparentableMasterDetail>false</reparentableMasterDetail>
+    <writeRequiresMasterRead>false</writeRequiresMasterRead>
+    <type>MasterDetail</type>
+</CustomField>

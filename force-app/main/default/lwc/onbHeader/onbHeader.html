@@ -1,0 +1,106 @@
+<template>
+    <header class="portal-header" role="banner" onclick={markInside}>
+        <a class="portal-header__brand" href="#" aria-label="Go to my application" onclick={handleHome}>
+            <img class="logo" src={logoUrl} alt="Creative Media Authority Abu Dhabi" width="528" height="186">
+        </a>
+        <span class="portal-header__divider" aria-hidden="true"></span><span class="portal-header__product">{productLabel}</span>
+        <div class="portal-header__actions">
+            <div lwc:if={showActAs} class="segmented onb-actas" role="group" aria-label="Demonstration: view the portal as" title="Demonstration only - switch between the applicant and a simulated Authority officer">
+                <button type="button" data-v="applicant" aria-pressed={applicantPressed} onclick={handleActAs}><c-onb-icon name="user" size="sm"></c-onb-icon>Applicant</button>
+                <button type="button" data-v="officer" aria-pressed={officerPressed} onclick={handleActAs}><c-onb-icon name="shield" size="sm"></c-onb-icon>Authority</button>
+            </div>
+            <label lwc:if={showScenario} class="onb-demo" title="Demonstration only - puts the application into a predefined state">
+                <span>Scenario</span>
+                <select aria-label="Demonstration scenario" onchange={handleScenario}>
+                    <template for:each={scenarioOptions} for:item="o"><option key={o.value} value={o.value} selected={o.selected}>{o.label}</option></template>
+                </select>
+            </label>
+            <div class="has-popover header-help">
+                <button type="button" class="btn btn-ghost" aria-label="Help" aria-expanded={helpExpanded} aria-haspopup="menu" data-menu="help" onclick={toggleMenu}>
+                    <c-onb-icon name="help-circle"></c-onb-icon><span>Help</span><c-onb-icon name="chevron-down" size="sm"></c-onb-icon>
+                </button>
+                <div lwc:if={helpOpen} class="popover dropdown-menu" role="menu">
+                    <button type="button" class="menu-item" role="menuitem" onclick={handleTour}><c-onb-icon name="sparkle"></c-onb-icon>Take a guided tour</button>
+                    <a role="menuitem" href="#" onclick={handleService}><c-onb-icon name="book-open"></c-onb-icon>Service details &amp; guidelines</a>
+                    <button type="button" class="menu-item" role="menuitem" onclick={handleTicket}><c-onb-icon name="send"></c-onb-icon>Ask your case officer</button>
+                    <a role="menuitem" href={telHref}><c-onb-icon name="phone"></c-onb-icon>Call onboarding support</a>
+                    <a role="menuitem" href={mailHref}><c-onb-icon name="mail"></c-onb-icon>Email onboarding support</a>
+                    <hr>
+                    <button type="button" class="menu-item" role="menuitem" onclick={handleFeedback}><c-onb-icon name="message"></c-onb-icon>Give feedback</button>
+                </div>
+            </div>
+            <button type="button" class="lang-btn" lang={langAttr} onclick={handleLang}>{langLabel}</button>
+            <div class="has-popover">
+                <button type="button" class="icon-btn" aria-expanded={notifExpanded} aria-label={notifLabel} data-menu="notif" onclick={toggleMenu}>
+                    <c-onb-icon name="bell"></c-onb-icon>
+                    <span lwc:if={unread} class="dot">{unread}</span>
+                </button>
+                <div lwc:if={notifOpen} class="popover notif-panel">
+                    <div class="notif-panel__head"><strong>Notifications</strong><button type="button" class="btn btn-link btn-sm" onclick={handleMarkRead}>Mark all as read</button></div>
+                    <div class="notif-list">
+                        <template for:each={notifList} for:item="n">
+                            <a key={n.id} class={n.cls} href="#" data-id={n.id} data-req={n.req} onclick={handleNotif}>
+                                <span class={n.iconCls}><c-onb-icon name={n.icon} size="sm"></c-onb-icon></span>
+                                <span><span class="notif__title">{n.title}</span><span class="notif__time" style="display:block">{n.time}</span></span>
+                            </a>
+                        </template>
+                    </div>
+                </div>
+            </div>
+            <div class="has-popover">
+                <button type="button" class="profile-btn" aria-expanded={profileExpanded} aria-haspopup="menu" data-menu="profile" onclick={toggleMenu}>
+                    <span class="avatar avatar--red">{user.initials}</span>
+                    <span class="profile-btn__text"><span class="profile-btn__name">{user.fullName}</span><br><span class="profile-btn__org">{user.role}</span></span>
+                    <c-onb-icon name="chevron-down" size="sm"></c-onb-icon>
+                </button>
+                <div lwc:if={profileOpen} class="popover dropdown-menu" role="menu" style="min-width:260px">
+                    <div class="popover__header"><div class="fw-medium">{user.fullName}</div><div class="text-sm text-muted">{user.email}</div></div>
+                    <a role="menuitem" href="#" onclick={handleHome}><c-onb-icon name="home"></c-onb-icon>My application</a>
+                    <button lwc:if={showScenario} type="button" class="menu-item" role="menuitem" onclick={askReset}><c-onb-icon name="refresh"></c-onb-icon>Reset demonstration data</button>
+                    <hr>
+                    <button type="button" class="menu-item" role="menuitem" onclick={askSignOut}><c-onb-icon name="logout"></c-onb-icon>Sign out</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Feedback -->
+    <c-onb-modal lwc:if={feedbackOpen} title="Share your feedback" subtitle="Help us improve the portal experience." actions={feedbackActions} onclose={closeModals} onmodalaction={sendFeedback}>
+        <div class="stack">
+            <fieldset style="border:0;padding:0;margin:0">
+                <legend class="label" style="margin-bottom:8px">How was your experience today?</legend>
+                <div class="segmented" role="group">
+                    <template for:each={ratings} for:item="r"><button key={r.value} type="button" aria-pressed={r.pressed} data-v={r.value} onclick={handleRating}>{r.label}</button></template>
+                </div>
+            </fieldset>
+            <div class="field"><label class="label" for="fb-area">Area</label>
+                <select id="fb-area" class="select"><option>Application form</option><option>Corrections</option><option>Payments</option><option>Other</option></select></div>
+            <div class="field"><label class="label" for="fb-text">Comments <span class="opt">(optional)</span></label>
+                <textarea id="fb-text" class="textarea" placeholder="Tell us what worked well or what we could improve"></textarea></div>
+        </div>
+    </c-onb-modal>
+
+    <!-- Ask your case officer -->
+    <c-onb-modal lwc:if={ticketOpen} title="Ask your case officer" subtitle="Questions about your application. We reply within one working day." actions={ticketActions} onclose={closeModals} onmodalaction={sendTicket}>
+        <form class="stack" novalidate onsubmit={preventSubmit}>
+            <div class={ticketCatCls}>
+                <label class="label" for="tk-cat">Category <span class="req">*</span></label>
+                <select id="tk-cat" class="select" data-tk="category" onchange={handleTicketInput} aria-invalid={ticketCatInvalid}>
+                    <option value="">Select a category</option><option>A correction I was asked to make</option><option>Payment or invoice</option><option>Documents</option><option>Application status</option><option>Other</option>
+                </select>
+                <p lwc:if={ticketErrors.category} class="error-msg"><c-onb-icon name="alert"></c-onb-icon><span>{ticketErrors.category}</span></p>
+            </div>
+            <div class="field"><label class="label" for="tk-ref">Application number</label><input id="tk-ref" class="input" value={appId} readonly></div>
+            <div class={ticketDescCls}>
+                <label class="label" for="tk-desc">Describe the issue <span class="req">*</span></label>
+                <textarea id="tk-desc" class="textarea" data-tk="description" oninput={handleTicketInput} aria-invalid={ticketDescInvalid}></textarea>
+                <p lwc:if={ticketErrors.description} class="error-msg"><c-onb-icon name="alert"></c-onb-icon><span>{ticketErrors.description}</span></p>
+            </div>
+        </form>
+    </c-onb-modal>
+
+    <!-- Confirmations -->
+    <c-onb-modal lwc:if={confirm} title={confirm.title} size="sm" actions={confirm.actions} onclose={closeModals} onmodalaction={handleConfirm}>
+        <p class="text-muted">{confirm.message}</p>
+    </c-onb-modal>
+</template>

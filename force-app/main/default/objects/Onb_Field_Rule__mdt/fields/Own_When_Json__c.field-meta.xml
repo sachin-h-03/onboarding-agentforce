@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Own_When_Json__c</fullName>
+    <description>The condition of this field alone, as {"entity":["branch-foreign"]}. When_Json__c is the effective condition including the step and section conditions.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>Own condition (JSON)</label>
+    <length>32768</length>
+    <type>LongTextArea</type>
+    <visibleLines>4</visibleLines>
+</CustomField>

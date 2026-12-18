@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Company Registration</label>
+    <protected>false</protected>
+    <values>
+        <field>Service_Key__c</field>
+        <value xsi:type="xsd:string">company-registration</value>
+    </values>
+    <values>
+        <field>Code__c</field>
+        <value xsi:type="xsd:string">ONB-CR-001</value>
+    </values>
+    <values>
+        <field>Service_Name__c</field>
+        <value xsi:type="xsd:string">Company Registration</value>
+    </values>
+    <values>
+        <field>Application_Type__c</field>
+        <value xsi:type="xsd:string">New company onboarding</value>
+    </values>
+    <values>
+        <field>Category__c</field>
+        <value xsi:type="xsd:string">Company Setup</value>
+    </values>
+    <values>
+        <field>Icon__c</field>
+        <value xsi:type="xsd:string">building</value>
+    </values>
+    <values>
+        <field>Description__c</field>
+        <value xsi:type="xsd:string">Register a new company with the Authority - legal entity, officers, shareholders, beneficial owners and documents.</value>
+    </values>
+    <values>
+        <field>Description_Ar__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Processing_Time__c</field>
+        <value xsi:type="xsd:string">5–7 working days</value>
+    </values>
+    <values>
+        <field>Fee_Label__c</field>
+        <value xsi:type="xsd:string">AED 10 NER fee, paid with Stage 1 · licence fee waived for the first year</value>
+    </values>
+    <values>
+        <field>Instructions__c</field>
+        <value xsi:type="xsd:string">Registration runs in two stages. Stage 1: answer the set-up questions, enter your company details, proposed names, officers, shareholders and beneficial owners, then pay the NER fee and submit. The Authority approves your name and verifies your shareholders and beneficial owners. Stage 2 opens once Stage 1 is approved: generate your documents with the approved name, have them signed and notarised, upload them with your supporting documents and submit.</value>
+    </values>
+    <values>
+        <field>Instructions_Ar__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Before_You_Start__c</field>
+        <value xsi:type="xsd:string">You must appoint a General Manager, at least 2 Directors and a Secretary.
+Have passport details for every officer, shareholder and beneficial owner.
+Know your share structure: authorised and issued number of shares.
+Non-GCC General Managers must be sponsored for residency within 30 days of licence issuance.</value>
+    </values>
+    <values>
+        <field>Submission_Requirements__c</field>
+        <value xsi:type="xsd:string">Stage 1 - every step is completed and both proposed names pass the availability check.
+Stage 1 - the Terms and Conditions are accepted, the declaration is confirmed and the NER fee is paid.
+Stage 2 - the generated documents are signed, notarised and uploaded (or notarised through the Document Notarization service).
+Stage 2 - every required supporting document is uploaded and the document declaration is confirmed.</value>
+    </values>
+    <values>
+        <field>After_Submit__c</field>
+        <value xsi:type="xsd:string">After Stage 1 the Authority approves and reserves one of your names and verifies your officers, shareholders and beneficial owners. Anything that needs correcting comes back to you - only those sections, records, fields or documents open. Once Stage 1 is approved, Stage 2 opens for your documents. After the Authority verifies them, your licence is issued and your Business Portal opens.</value>
+    </values>
+    <values>
+        <field>After_Submit_Ar__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Number_Pad__c</field>
+        <value xsi:type="xsd:double">2</value>
+    </values>
+    <values>
+        <field>Number_Separator__c</field>
+        <value xsi:type="xsd:string">.</value>
+    </values>
+    <values>
+        <field>Doc_Accept__c</field>
+        <value xsi:type="xsd:string">pdf,png,jpg</value>
+    </values>
+    <values>
+        <field>Doc_Max_Size_Mb__c</field>
+        <value xsi:type="xsd:double">5</value>
+    </values>
+    <values>
+        <field>Currency_Code__c</field>
+        <value xsi:type="xsd:string">AED</value>
+    </values>
+    <values>
+        <field>Vat_Rate__c</field>
+        <value xsi:type="xsd:double">0</value>
+    </values>
+    <values>
+        <field>Pricing_Note__c</field>
+        <value xsi:type="xsd:string">Only the NER fee and any activities beyond the first five are payable now. The licence fee is waived for the first year.</value>
+    </values>
+    <values>
+        <field>Name_Authority__c</field>
+        <value xsi:type="xsd:string">Registrar of Companies</value>
+    </values>
+    <values>
+        <field>Name_Reservation_Days__c</field>
+        <value xsi:type="xsd:double">60</value>
+    </values>
+    <values>
+        <field>Notary_Code__c</field>
+        <value xsi:type="xsd:string">ONB-NT-002</value>
+    </values>
+    <values>
+        <field>Notary_Name__c</field>
+        <value xsi:type="xsd:string">Document Notarization</value>
+    </values>
+    <values>
+        <field>Notary_Processing_Time__c</field>
+        <value xsi:type="xsd:string">2–3 working days</value>
+    </values>
+    <values>
+        <field>Notary_Description__c</field>
+        <value xsi:type="xsd:string">The Authority’s notary signs and notarises your generated documents and returns them to this application - no need to upload them yourself.</value>
+    </values>
+    <values>
+        <field>Notary_Active_Statuses__c</field>
+        <value xsi:type="xsd:string">Submitted
+Select a slot
+Appointment booked
+In progress</value>
+    </values>
+    <values>
+        <field>Notary_Slot_Count__c</field>
+        <value xsi:type="xsd:double">3</value>
+    </values>
+    <values>
+        <field>Notary_Slot_Venue__c</field>
+        <value xsi:type="xsd:string">Notary office · Authority headquarters, Ground floor</value>
+    </values>
+    <values>
+        <field>Notary_Slot_Duration__c</field>
+        <value xsi:type="xsd:string">30 minutes</value>
+    </values>
+    <values>
+        <field>Notary_Slot_Note__c</field>
+        <value xsi:type="xsd:string">An authorised signatory must attend in person with their original passport. Bring the signed documents.</value>
+    </values>
+</CustomMetadata>

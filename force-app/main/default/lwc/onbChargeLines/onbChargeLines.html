@@ -1,0 +1,14 @@
+<template>
+    <ul class="onb-lines" style={listStyle}>
+        <template for:each={lines} for:item="l">
+            <li key={l.id}><details class="onb-line"><summary><span class={l.catCls}>{l.category}</span><span class="grow">{l.label}</span><strong>{l.amountLabel}</strong><c-onb-icon name="chevron-down" size="sm"></c-onb-icon></summary><p>{l.detail}</p></details></li>
+        </template>
+    </ul>
+    <dl class="onb-totals">
+        <template lwc:if={hasVat}>
+            <div><dt>Subtotal</dt><dd>{totals.net}</dd></div>
+            <div><dt>{vatLabel}</dt><dd>{totals.vat}</dd></div>
+        </template>
+        <div class="is-total"><dt>Total due</dt><dd>{totals.total}</dd></div>
+    </dl>
+</template>

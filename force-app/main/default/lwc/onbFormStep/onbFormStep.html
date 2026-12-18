@@ -1,0 +1,34 @@
+<template>
+    <template for:each={sections} for:item="sec">
+        <c-onb-section key={sec.key} title={sec.title} desc={sec.desc}>
+            <div lwc:if={sec.alert} class={sec.alert.cls} style={sec.alert.style}><c-onb-icon name="info"></c-onb-icon>
+                <div><a lwc:if={sec.alert.linkLabel} href="#" data-act={sec.alert.linkAct} onclick={handleLink}>{sec.alert.linkLabel}</a>{sec.alert.text}</div></div>
+            <div lwc:if={sec.lockAlert} class={sec.lockAlert.cls} role="status" style="margin-bottom:20px"><c-onb-icon name={sec.lockAlert.icon}></c-onb-icon>
+                <div><div class="alert__title">{sec.lockAlert.title}</div>{sec.lockAlert.text}</div></div>
+            <template lwc:if={sec.hasFields}>
+                <template lwc:if={readOnly}>
+                    <c-onb-key-value fields={sec.fields} values={values}></c-onb-key-value>
+                    <template for:each={sec.ncSummary} for:item="n"><p key={n.key} class="text-sm" style="margin:8px 0 0">{n.label}: <span class={n.badgeCls}>{n.badge}</span></p></template>
+                </template>
+                <div lwc:else class="field-grid">
+                    <template for:each={sec.items} for:item="it">
+                        <template lwc:if={it.isActivities}>
+                            <c-onb-activity-picker key={it.key} selected={values.activities} main={values.mainActivity} error={it.error}></c-onb-activity-picker>
+                        </template>
+                        <template lwc:else>
+                            <c-onb-field key={it.key} field={it.field} values={values} error={it.error}></c-onb-field>
+                        </template>
+                        <template lwc:if={it.nc}>
+                            <c-onb-name-check key={it.ncKey} vm={it.nc}></c-onb-name-check>
+                        </template>
+                    </template>
+                </div>
+            </template>
+            <c-onb-name-approval lwc:if={sec.approval} vm={sec.approval}></c-onb-name-approval>
+        </c-onb-section>
+    </template>
+    <details lwc:if={hasContext} class="corr-context" open>
+        <summary><c-onb-icon name="lock" size="sm"></c-onb-icon>Other details on this screen - no changes requested</summary>
+        <div class="corr-context__body"><c-onb-key-value fields={step.corrContext} values={values}></c-onb-key-value></div>
+    </details>
+</template>

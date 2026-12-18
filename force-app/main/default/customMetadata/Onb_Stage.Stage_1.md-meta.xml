@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Stage 1 · Application &amp; approval</label>
+    <protected>false</protected>
+    <values>
+        <field>Stage_Number__c</field>
+        <value xsi:type="xsd:double">1</value>
+    </values>
+    <values>
+        <field>Short_Label__c</field>
+        <value xsi:type="xsd:string">Stage 1</value>
+    </values>
+    <values>
+        <field>Title__c</field>
+        <value xsi:type="xsd:string">Application &amp; approval</value>
+    </values>
+    <values>
+        <field>Description__c</field>
+        <value xsi:type="xsd:string">Company details, proposed names, officers, shareholders and beneficial owners. Pay the NER fee and submit - the Authority approves your name and verifies the people behind the company.</value>
+    </values>
+    <values>
+        <field>Description_Ar__c</field>
+        <value xsi:nil="true"/>
+    </values>
+</CustomMetadata>

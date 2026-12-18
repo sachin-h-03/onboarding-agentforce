@@ -1,0 +1,52 @@
+<template>
+    <div class="onb-app onb-request-view" ononbaction={handleAction} ononbtoast={handleToast}>
+        <div lwc:if={loading} class="onb-request-view__loading"><lightning-spinner alternative-text="Loading the application" size="medium"></lightning-spinner></div>
+        <div lwc:elseif={error} class="alert alert--danger" role="alert">
+            <c-onb-icon name="alert-triangle"></c-onb-icon>
+            <div class="grow"><div class="alert__title">The application could not be opened</div>{error}</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick={reload}>Try again</button>
+        </div>
+        <template lwc:elseif={hasJourney}>
+            <div class="rc-banner" role="note">
+                <c-onb-icon name="eye"></c-onb-icon>
+                <div class="grow"><strong>Applicant view (read-only)</strong> · The application exactly as the applicant submitted it in the portal. Use the Review tab to return items or approve the stage.</div>
+                <button type="button" class="btn btn-secondary btn-sm" onclick={reload}><c-onb-icon name="repeat" size="sm"></c-onb-icon>Refresh</button>
+            </div>
+
+            <c-onb-page-header title={title} rich-desc="true">
+                <span slot="desc"><span class="mono">{srNo}</span> · <c-onb-badge status={app.status} stage={app.stage}></c-onb-badge><template lwc:if={submittedOn}> · Submitted {submittedOn}</template></span>
+                <span slot="actions" style="display:contents">
+                    <c-onb-linked-requests lwc:if={linked} vm={linked}></c-onb-linked-requests>
+                </span>
+            </c-onb-page-header>
+
+            <div lwc:if={correctionNote} class="alert alert--warning" style="margin-bottom:16px"><c-onb-icon name="flag"></c-onb-icon>
+                <div><div class="alert__title">{correctionNote.title}</div>{correctionNote.text}</div></div>
+
+            <div class="sr-layout">
+                <aside class="stepper" aria-label="Request progress"><c-onb-stepper vm={stepper}></c-onb-stepper></aside>
+                <div class="sr-content">
+                    <c-onb-stepper vm={stepper} compact="true"></c-onb-stepper>
+                    <div tabindex="-1" lwc:ref="step">
+                        <c-onb-step-header vm={stepHeader}></c-onb-step-header>
+                        <c-onb-drivers lwc:if={isDrivers} vm={driversVm}></c-onb-drivers>
+                        <c-onb-form-step lwc:elseif={isForm} step={step} values={values} errors={noErrors} nc-rows={ncRows} read-only name-approval={nameApprovalVm}></c-onb-form-step>
+                        <c-onb-officers lwc:elseif={isOfficers} officers={values.officers} role-rules={roleRules} read-only></c-onb-officers>
+                        <c-onb-ownership lwc:elseif={isShares} state={values.ownership} company-name={companyName} mode="structure" read-only officers={officersLite}></c-onb-ownership>
+                        <c-onb-ubo lwc:elseif={isUbo} ownership={values.ownership} company-name={companyName} ubo-other={values.uboOther} confirmed={values.uboConfirmed}
+                            read-only shares-index={sharesIndex} shares-title={sharesTitle}></c-onb-ubo>
+                        <c-onb-documents lwc:elseif={isDocuments} step={step} uploads={values.uploads} generated={noDocs} read-only company-name={companyName}></c-onb-documents>
+                        <c-onb-doc-generation lwc:elseif={isDocGen} vm={docGenVm}></c-onb-doc-generation>
+                        <c-onb-review lwc:elseif={isReview} blocks={reviewBlocks} tally={tally} rows={readinessRows} values={values} shares={shareSummary} ubo={uboSummary}
+                            generated-count={generatedCount} read-only></c-onb-review>
+                        <c-onb-payment-step lwc:elseif={isPaymentStep} fees={fees} values={values} read-only></c-onb-payment-step>
+                        <div lwc:else class="alert"><c-onb-icon name="info"></c-onb-icon><div>This step has nothing to show read-only.</div></div>
+                    </div>
+                    <c-onb-action-bar vm={actions}></c-onb-action-bar>
+                </div>
+            </div>
+
+            <c-onb-request-panel lwc:if={requestPanel} vm={requestPanel}></c-onb-request-panel>
+        </template>
+    </div>
+</template>

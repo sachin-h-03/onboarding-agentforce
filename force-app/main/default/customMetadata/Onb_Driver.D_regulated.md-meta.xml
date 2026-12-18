@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Will you carry out regulated media activ</label>
+    <protected>false</protected>
+    <values>
+        <field>Driver_Key__c</field>
+        <value xsi:type="xsd:string">regulated</value>
+    </values>
+    <values>
+        <field>Title__c</field>
+        <value xsi:type="xsd:string">Will you carry out regulated media activities?</value>
+    </values>
+    <values>
+        <field>Help__c</field>
+        <value xsi:type="xsd:string">Broadcasting, news publishing, cinema exhibition and similar activities need approval from the media regulator before your licence is issued.</value>
+    </values>
+    <values>
+        <field>Order__c</field>
+        <value xsi:type="xsd:double">40</value>
+    </values>
+    <values>
+        <field>When_Json__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Options_Json__c</field>
+        <value xsi:nil="true"/>
+    </values>
+</CustomMetadata>

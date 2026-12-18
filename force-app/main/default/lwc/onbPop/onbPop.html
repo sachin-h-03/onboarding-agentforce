@@ -1,0 +1,12 @@
+<template>
+    <span class="onb-pop" onmouseenter={handleEnter} onmouseleave={handleLeave} onfocusin={handleFocusIn} onfocusout={handleFocusOut} onclick={handleClick} onkeydown={handleKey}>
+        <template lwc:if={isIcon}>
+            <button type="button" class="pop-trigger" aria-label={iconLabel} aria-describedby="tip"><c-onb-icon name="info" size="sm"></c-onb-icon></button>
+        </template>
+        <template lwc:else><slot></slot></template>
+        <span class={tipClass} role="tooltip" id="tip" data-side={side} style={tipStyle}>
+            <span lwc:if={title} class="popover-tip__title" style="display:block">{title}</span>
+            <span style="display:block">{text}</span>
+        </span>
+    </span>
+</template>

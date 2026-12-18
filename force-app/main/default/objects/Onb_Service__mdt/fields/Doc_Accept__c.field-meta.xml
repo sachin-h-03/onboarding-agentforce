@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Doc_Accept__c</fullName>
+    <description>Default file types for uploads, comma separated (pdf,png,jpg).</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>Accepted file types</label>
+    <length>255</length>
+    <required>false</required>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

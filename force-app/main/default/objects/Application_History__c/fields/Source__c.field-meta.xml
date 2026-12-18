@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Source__c</fullName>
+    <description>Where the entry was recorded: the applicant portal, the Authority back office, the agent, or the system.</description>
+    <label>Source</label>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value><fullName>Portal</fullName><default>false</default><label>Portal</label></value>
+            <value><fullName>Back office</fullName><default>false</default><label>Back office</label></value>
+            <value><fullName>Agent</fullName><default>false</default><label>Agent</label></value>
+            <value><fullName>System</fullName><default>false</default><label>System</label></value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

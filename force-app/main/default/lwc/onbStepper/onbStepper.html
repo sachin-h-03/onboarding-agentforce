@@ -1,0 +1,51 @@
+<template>
+    <template lwc:if={compact}>
+        <div class="stepper-compact"><div class="stepper-compact__row">
+            <svg class="stepper-compact__ring" viewBox="0 0 44 44" aria-hidden="true">
+                <circle cx="22" cy="22" r="18" fill="none" stroke="#EEECE6" stroke-width="4"></circle>
+                <circle cx="22" cy="22" r="18" fill="none" stroke="#BF3D36" stroke-width="4" stroke-linecap="round" stroke-dasharray={vm.compact.dash} stroke-dashoffset={vm.compact.offset} transform="rotate(-90 22 22)"></circle>
+                <text x="22" y="26" text-anchor="middle" font-size="11" font-weight="700" fill="#202224">{vm.compact.label}</text>
+            </svg>
+            <div class="grow"><div class="stepper-compact__sub">{vm.compact.sub}</div><div class="stepper-compact__title">{vm.compact.title}</div>
+                <div lwc:if={vm.compact.sub2} class="stepper-compact__sub">{vm.compact.sub2}</div></div>
+            <button type="button" class="btn btn-secondary btn-sm" aria-controls="sr-stepper" onclick={openSheet}>All steps</button>
+        </div>
+        </div>
+    </template>
+    <template lwc:else>
+        <div class="stepper__head"><div class="eyebrow">{vm.eyebrow}</div><div class="stepper__service">{vm.service}</div>
+            <div class="stepper__ref"><span>{vm.refLabel} <strong class="mono" style="color:var(--text)">{vm.ref}</strong></span><c-onb-badge status={vm.status} stage={vm.stage}></c-onb-badge></div>
+            <div class="stepper__progress"><div class="stepper__progress-text"><span>{vm.progressText}</span><span>{vm.pctText}</span></div>
+                <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax={vm.valuemax} aria-valuenow={vm.valuenow} aria-label={vm.progressLabel}><div class="progress__bar" style={vm.barStyle}></div></div>
+                <template lwc:if={vm.showTally}>
+                    <c-onb-readiness tally={vm.tally} tally-only="true"></c-onb-readiness>
+                    <button type="button" class="btn btn-link btn-sm" style="margin-top:6px;padding:0" onclick={openChecklist}><c-onb-icon name="clipboard" size="sm"></c-onb-icon>View checklist</button>
+                </template>
+            </div>
+        </div>
+        <div class="stepper__body" lwc:ref="list">
+            <template lwc:if={vm.corrFilter}>
+                <div class="cx-filter segmented" role="group" aria-label="Steps to show">
+                    <button type="button" aria-pressed={vm.corrFilter.allPressed} data-value="all" onclick={setView}>{vm.corrFilter.allLabel}<span class="cx-filter__n">{vm.corrFilter.allCount}</span></button>
+                    <button type="button" aria-pressed={vm.corrFilter.flaggedPressed} data-value="flagged" onclick={setView}>{vm.corrFilter.flaggedLabel}<span class="cx-filter__n">{vm.corrFilter.flaggedCount}</span></button>
+                </div>
+            </template>
+            <ol class="stepper__list">
+                <template for:each={vm.items} for:item="s">
+                    <li key={s.key} class={s.cls}>
+                        <div lwc:if={s.isStage} class="stepper__stage-in"><c-onb-icon name={s.icon} size="sm"></c-onb-icon>
+                            <span class="grow"><span class="stepper__stage-title">{s.title}</span><span lwc:if={s.state} class="stepper__stage-state">{s.state}</span></span>
+                            <a lwc:if={s.link} href="#" class="btn btn-link btn-sm" onclick={viewFull}>View</a></div>
+                        <button lwc:else type="button" class="stepper__btn" data-index={s.index} disabled={s.disabled} title={s.lockTitle} aria-current={s.current} aria-label={s.aria} onclick={handleGoto}>
+                            <span class="stepper__marker" aria-hidden="true"><c-onb-icon lwc:if={s.markerIcon} name={s.markerIcon}></c-onb-icon><template lwc:else>{s.marker}</template></span>
+                            <span class="stepper__text"><span class="stepper__title">{s.title}<span lwc:if={s.assumed} class="stepper__assumed" title="Stage not visible in the original portal screenshots - proposed">Proposed</span></span>
+                                <span class="stepper__desc" style="display:block">{s.desc}</span>
+                                <span class="stepper__state" style="display:block">{s.state}</span></span>
+                        </button>
+                    </li>
+                </template>
+            </ol>
+        </div>
+        <div class="stepper__foot"><c-onb-icon name={vm.footIcon}></c-onb-icon><span>{vm.footText}<template lwc:if={vm.showFullLink}> <a href="#" onclick={viewFull}>View full application</a></template></span></div>
+    </template>
+</template>

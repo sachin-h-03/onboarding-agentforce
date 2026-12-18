@@ -1,0 +1,6 @@
+<template>
+    <template lwc:if={help}>
+        <c-onb-pop title={label} text={help}><span class={cls} tabindex="0">{label}</span></c-onb-pop>
+    </template>
+    <template lwc:else><span class={cls}>{label}</span></template>
+</template>

@@ -1,0 +1,41 @@
+<template>
+    <div class="drv-layout">
+        <div class="drv-questions">
+            <template for:each={vm.questions} for:item="q">
+                <section key={q.key} class={q.cls} data-focus-key={q.focusKey} tabindex="-1" aria-label={q.title}>
+                    <div class="drv-q__head"><span class="drv-q__n"><c-onb-icon lwc:if={q.answered} name="check" size="sm"></c-onb-icon><template lwc:else>{q.n}</template></span>
+                        <div><h3>{q.title}</h3><p>{q.help}</p></div></div>
+                    <div lwc:if={q.fixed} class="drv-fixed"><c-onb-icon name="lock" size="sm"></c-onb-icon><span><strong>{q.fixed.label}</strong> - {q.fixed.why}</span></div>
+                    <div lwc:else class={q.optsCls} role="radiogroup" aria-label={q.title}>
+                        <template for:each={q.options} for:item="o">
+                            <button key={o.v} type="button" role="radio" aria-checked={o.checked} class={o.cls} data-driver={q.key} data-value={o.v} disabled={q.disabled} onclick={handlePick}>
+                                <span class="drv-opt__icon"><c-onb-icon name={o.icon}></c-onb-icon></span><span class="drv-opt__title">{o.label}</span><span class="drv-opt__desc">{o.desc}</span>
+                                <span lwc:if={o.adds} class="drv-opt__adds"><c-onb-icon name="plus" size="sm"></c-onb-icon>{o.adds}</span>
+                                <span class="drv-opt__check" aria-hidden="true"><c-onb-icon name="check" size="sm"></c-onb-icon></span>
+                            </button>
+                        </template>
+                    </div>
+                    <p lwc:if={q.lockNote} class="drv-fixed drv-lock" style="margin-top:10px"><c-onb-icon name="lock" size="sm"></c-onb-icon><span>{q.lockNote}</span></p>
+                    <p lwc:if={q.missing} class="error-msg"><c-onb-icon name="alert"></c-onb-icon><span>Choose an option.</span></p>
+                </section>
+            </template>
+            <p lwc:if={vm.moreToCome} class="drv-more"><c-onb-icon name="sparkle" size="sm"></c-onb-icon><span>{vm.moreText}</span></p>
+        </div>
+        <aside class="drv-path" aria-live="polite">
+            <div class="drv-path__head"><div class="eyebrow">Your application</div><div class="drv-path__count">{vm.path.count}</div>
+                <p lwc:if={vm.path.incomplete} class="text-xs text-muted">Answer every question to confirm your path.</p></div>
+            <ol class="drv-path__steps">
+                <template for:each={vm.path.steps} for:item="s">
+                    <li key={s.key} class={s.cls}><span class="drv-path__n">{s.n}</span><span class="grow"><span class="drv-path__title">{s.title}</span>
+                        <span lwc:if={s.why} class="drv-path__why"><c-onb-icon name="sparkle" size="sm"></c-onb-icon>{s.why}</span></span></li>
+                </template>
+            </ol>
+            <details class="drv-path__docs"><summary>{vm.path.docsLabel}</summary><ul>
+                <template for:each={vm.path.docs} for:item="u"><li key={u.key}><c-onb-icon name="file-text" size="sm"></c-onb-icon><span>{u.label}<span lwc:if={u.why} class="drv-path__why">{u.why}</span></span></li></template>
+            </ul></details>
+            <ul lwc:if={vm.path.hasNotes} class="drv-path__notes">
+                <template for:each={vm.path.notes} for:item="n"><li key={n.key}><c-onb-icon name="info" size="sm"></c-onb-icon><span>{n.text}</span></li></template>
+            </ul>
+        </aside>
+    </div>
+</template>

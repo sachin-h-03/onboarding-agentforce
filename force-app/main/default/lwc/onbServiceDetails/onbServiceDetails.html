@@ -1,0 +1,120 @@
+<template>
+    <c-onb-page-header crumbs={crumbs} title={service.name}></c-onb-page-header>
+    <div class="grid grid-main-aside">
+        <div class="stack-lg">
+            <!-- overview -->
+            <section class="card"><div class="card__body">
+                <div class="service-hero"><span class="service-card__icon"><c-onb-icon name={service.icon} size="lg"></c-onb-icon></span>
+                    <div><div class="eyebrow">{service.category} · {service.code}</div><p style="margin-top:6px;font-size:var(--fs-md)">{service.description}</p></div></div>
+                <div class="facts">
+                    <div class="fact"><div class="fact__label">Processing time</div><div class="fact__value">{service.processingTime}</div></div>
+                    <div class="fact"><div class="fact__label">Fee</div><div class="fact__value">{service.feeLabel}</div></div>
+                    <div class="fact"><div class="fact__label">Steps</div><div class="fact__value">{stepCount} steps</div></div>
+                    <div class="fact"><div class="fact__label">Save &amp; resume</div><div class="fact__value">Yes</div></div>
+                </div>
+                <p class="text-xs text-faint" style="margin-top:12px">{service.applicationType} · processing times and fees are illustrative in this demonstration.</p>
+            </div></section>
+
+            <!-- how it works -->
+            <section class="card"><div class="card__header"><h2>How it works</h2></div><div class="card__body">
+                <p class="text-sm text-muted" style="margin-bottom:12px">{service.instructions}</p>
+                <ol class="steps-preview">
+                    <template for:each={steps} for:item="st">
+                        <li key={st.key}><div>
+                            <div class="fw-medium">{st.title}<template lwc:if={st.assumed}> <span class="stepper__assumed">Proposed</span></template></div>
+                            <div class="text-sm text-muted">{st.desc}</div>
+                            <div lwc:if={st.cond} class="svc-cond"><c-onb-icon name="sparkle" size="sm"></c-onb-icon>Only for: {st.cond}</div>
+                        </div></li>
+                    </template>
+                </ol>
+                <div class="alert alert--info" style="margin-top:16px"><c-onb-icon name="info"></c-onb-icon><div>{service.afterSubmit}</div></div>
+            </div></section>
+
+            <!-- documents -->
+            <section class="card"><div class="card__header"><h2>Documents</h2></div><div class="card__body">
+                <p class="text-sm text-muted" style="margin-bottom:16px">No documents are uploaded in Stage 1 - only the passport copies you add with each individual shareholder. Everything else comes in Stage 2, after the Authority approves Stage 1.</p>
+                <h3 class="fw-medium" style="font-size:var(--fs-base);margin-bottom:4px">Stage 2 · Generated &amp; notarised</h3>
+                <p class="text-sm text-muted" style="margin-bottom:16px">Document Generation creates your documents with your approved, reserved name: Articles of Association, resolutions, powers of attorney, specimen signatures and the extract of shareholders. Have them signed and notarised and upload them - or request the optional Document Notarization service and the notarised copies come back to your application.</p>
+                <h3 class="fw-medium" style="font-size:var(--fs-base);margin-bottom:4px">Stage 2 · Supporting documents</h3>
+                <p class="text-sm text-muted" style="margin-bottom:12px">The supporting documents that apply to your answers in step 1:</p>
+                <ul class="req-list">
+                    <template for:each={docs} for:item="u">
+                        <li key={u.key}><c-onb-icon name="file-check"></c-onb-icon><span><strong class="fw-medium">{u.label}</strong><template lwc:if={u.optional}> <span class="text-faint">(optional)</span></template>
+                            <template lwc:if={u.description}><br><span class="text-muted">{u.description}</span></template>
+                            <span lwc:if={u.cond} class="svc-cond"><c-onb-icon name="sparkle" size="sm"></c-onb-icon>Only for: {u.cond}</span></span></li>
+                    </template>
+                </ul>
+                <div class="alert" style="margin-top:16px"><c-onb-icon name="info"></c-onb-icon><div>Accepted formats: PDF, PNG, JPG · up to 5 MB per file (10 MB for additional documents).</div></div>
+            </div></section>
+
+            <!-- fees -->
+            <section class="card"><div class="card__header"><div><h2>Fees</h2><div class="card__sub">{pricing.note}</div></div></div><div class="card__body">
+                <table class="fee-table"><tbody>
+                    <template for:each={feeRows} for:item="f"><tr key={f.key}><td>{f.label}<div lwc:if={f.note} class="text-xs text-muted">{f.note}</div></td><td>{f.amount}</td></tr></template>
+                </tbody></table>
+                <p class="text-xs text-muted" style="margin-top:12px">{feeFootnote}</p>
+            </div></section>
+
+            <!-- before you start -->
+            <section class="card"><div class="card__header"><h2>Before you start</h2></div><div class="card__body"><ul class="req-list">
+                <template for:each={beforeYouStart} for:item="x"><li key={x.key}><c-onb-icon name="check-circle"></c-onb-icon><span>{x.text}</span></li></template>
+            </ul></div></section>
+
+            <!-- guidelines -->
+            <section class="card" data-anchor="guidelines"><div class="card__header"><div><h2>Guidelines</h2><div class="card__sub">Read these before you start - they cover the most common reasons applications are returned.</div></div></div>
+                <div class="card__body">
+                    <div class="alert alert--info" style="margin-bottom:12px"><c-onb-icon name="info"></c-onb-icon><div>{guidelinesNote}</div></div>
+                    <div class="accordion guide-acc">
+                        <template for:each={guideGroups} for:item="g">
+                            <div key={g.key} class="accordion__item">
+                                <h3 style="font-size:inherit"><button type="button" class="accordion__btn" aria-expanded={g.expanded} data-acc={g.key} onclick={toggleAcc}>
+                                    <span class="guide-acc__title"><span class="guide-acc__icon"><c-onb-icon name={g.icon} size="sm"></c-onb-icon></span>{g.title}<span class="guide-acc__count">{g.count}</span></span><c-onb-icon name="chevron-down"></c-onb-icon></button></h3>
+                                <div lwc:if={g.open} class="accordion__panel" role="region"><ul class="req-list">
+                                    <template for:each={g.items} for:item="x"><li key={x.key}><c-onb-icon name="check-circle"></c-onb-icon><span>{x.text}</span></li></template>
+                                </ul></div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </section>
+
+            <!-- terms -->
+            <section class="card" data-anchor="terms"><div class="card__header"><div><h2>Terms and conditions</h2><div class="card__sub">{termsMeta}</div></div>
+                <button type="button" class="btn btn-secondary btn-sm" onclick={downloadTerms}><c-onb-icon name="download" size="sm"></c-onb-icon>Download</button></div>
+                <div class="card__body">
+                    <div class="alert alert--warning terms-disclaimer"><c-onb-icon name="alert-triangle"></c-onb-icon><div><strong>Sample legal text.</strong> {disclaimer}</div></div>
+                    <p class="text-sm text-muted" style="margin-bottom:12px">{terms.preamble}</p>
+                    <div class="accordion terms-acc">
+                        <template for:each={clauses} for:item="c">
+                            <div key={c.key} class="accordion__item">
+                                <h3 style="font-size:inherit"><button type="button" class="accordion__btn" aria-expanded={c.expanded} data-acc={c.key} onclick={toggleAcc}><span><span class="terms-num">{c.n}</span>{c.title}</span><c-onb-icon name="chevron-down"></c-onb-icon></button></h3>
+                                <div lwc:if={c.open} class="accordion__panel terms-panel" role="region">
+                                    <section class="terms-clause">
+                                        <template for:each={c.paras} for:item="p"><p key={p.key}><span class="terms-sub">{p.sub}</span>{p.text}</p></template>
+                                        <ol lwc:if={c.hasItems} class="terms-items"><template for:each={c.items} for:item="it"><li key={it.key}>{it.text}</li></template></ol>
+                                        <p lwc:if={c.tail} class="terms-tail">{c.tail}</p>
+                                    </section>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                    <p class="text-xs text-muted" style="margin-top:12px">You will be asked to read and accept these terms before submitting your application.</p>
+                </div>
+            </section>
+        </div>
+
+        <aside><div class="card sticky-aside">
+            <div class="card__body stack">
+                <h2 style="font-size:var(--fs-md)">{aside.title}</h2>
+                <p lwc:if={aside.text} class="text-sm text-muted">{aside.text}</p>
+                <div lwc:if={aside.badgeOnly}><c-onb-badge status={app.status} stage={app.stage}></c-onb-badge></div>
+                <button type="button" class={aside.btnCls} data-act={aside.act} onclick={handleCta}><c-onb-icon lwc:if={aside.icon} name={aside.icon} size="sm"></c-onb-icon>{aside.label}<c-onb-icon lwc:if={aside.after} name="arrow-right" size="sm"></c-onb-icon></button>
+                <div class="text-sm text-muted">Application <span class="mono">{app.srNo}</span> · <c-onb-badge status={app.status} stage={app.stage}></c-onb-badge></div>
+                <hr class="divider" style="margin:4px 0">
+                <button type="button" class="btn btn-link btn-sm" data-anchor="guidelines" onclick={scrollTo} style="justify-content:flex-start"><c-onb-icon name="clipboard" size="sm"></c-onb-icon>Read the guidelines</button>
+                <button type="button" class="btn btn-link btn-sm" data-anchor="terms" onclick={scrollTo} style="justify-content:flex-start;margin-top:-8px"><c-onb-icon name="book-open" size="sm"></c-onb-icon>Read the terms and conditions</button>
+            </div>
+            <div class="card__footer" style="justify-content:flex-start"><button type="button" class="btn btn-link btn-sm" onclick={handleAsk}><c-onb-icon name="help-circle" size="sm"></c-onb-icon>Questions about this service?</button></div>
+        </div></aside>
+    </div>
+</template>

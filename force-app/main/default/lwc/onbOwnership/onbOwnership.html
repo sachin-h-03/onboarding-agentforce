@@ -1,0 +1,289 @@
+<template>
+    <div class={hostCls} data-focus-key="own-root" tabindex="-1" ononbaction={handleNodeEvent}>
+        <template lwc:if={showSummary}>
+            <!-- summary tiles -->
+            <div class="own-stats">
+                <template for:each={stats} for:item="s">
+                    <div key={s.key} class={s.cls}><div class="own-stat__label">{s.label}<c-onb-pop icon="true" title={s.label} text={s.help} label={s.label}></c-onb-pop></div>
+                        <div class="own-stat__value">{s.value}</div><div class="own-stat__sub">{s.sub}</div></div>
+                </template>
+            </div>
+            <!-- share capital register -->
+            <section class="own-card" aria-label="Share capital register">
+                <div class="own-card__head">
+                    <div class="row wrap" style="gap:10px"><h3>Share capital register</h3><span class={capital.badgeCls}>{capital.badge}</span></div>
+                    <div class="row" style="gap:6px">
+                        <button lwc:if={editable} type="button" class="btn btn-primary btn-sm" onclick={openClassAdd}><c-onb-icon name="plus" size="sm"></c-onb-icon>Add share class</button>
+                        <button type="button" class="btn btn-ghost btn-sm btn-icon" aria-expanded={capital.expanded} aria-label={capital.toggleLabel} onclick={toggleCap}><c-onb-icon name={capital.toggleIcon} size="sm"></c-onb-icon></button>
+                    </div>
+                </div>
+                <template lwc:if={capital.open}>
+                    <template lwc:if={capital.has}>
+                        <div class="own-cls-grid">
+                            <template for:each={capital.cards} for:item="c">
+                                <div key={c.id} class="own-cls">
+                                    <div class="own-cls__head"><div><div class="fw-medium">{c.type}</div><div class="text-xs text-muted">{c.currency}</div></div>
+                                        <div lwc:if={editable} class="row" style="gap:2px">
+                                            <button type="button" class="btn btn-ghost btn-sm btn-icon" data-id={c.id} aria-label={c.editLabel} onclick={openClassEdit}><c-onb-icon name="edit" size="sm"></c-onb-icon></button>
+                                            <button type="button" class="btn btn-danger-ghost btn-sm btn-icon" data-id={c.id} aria-label={c.delLabel} onclick={deleteClass}><c-onb-icon name="trash" size="sm"></c-onb-icon></button>
+                                        </div></div>
+                                    <dl class="own-cls__grid"><dt>Nominal value / share</dt><dd>{c.nominal}</dd><dt>Authorised shares</dt><dd>{c.authorized}</dd><dt>Issued shares</dt><dd>{c.issued}</dd><dt>Issued value</dt><dd>{c.value}</dd></dl>
+                                    <div class={c.progCls} style="height:8px"><div class="progress__bar" style={c.barStyle}></div></div>
+                                    <div class="row-between" style="margin-top:8px"><span class={c.badgeCls}>{c.badge}</span><span lwc:if={c.unallocated} class="text-xs text-muted">{c.unallocated}</span></div>
+                                    <ul class="own-cls__holders">
+                                        <template lwc:if={c.hasHolders}><template for:each={c.holders} for:item="h"><li key={h.key}><span>{h.name}</span><span class="mono">{h.value}</span></li></template></template>
+                                        <li lwc:else class="text-faint">No holders yet</li>
+                                    </ul>
+                                </div>
+                            </template>
+                        </div>
+                        <div lwc:if={capital.mixedCurrency} class="alert alert--warning" style="margin-top:12px"><c-onb-icon name="alert-triangle"></c-onb-icon><div>Classes use different currencies - ownership % is computed on nominal value without currency conversion.</div></div>
+                    </template>
+                    <div lwc:else class="own-empty"><strong>Start here.</strong> Define the company’s share classes (Ordinary, Preference …). Shareholders then <em>hold shares in these classes</em>, and every class must be <strong>100% allocated</strong>.
+                        <template lwc:if={editable}> <button type="button" class="btn btn-link btn-sm" onclick={loadSample}>Load a sample structure</button> to try it.</template></div>
+                </template>
+            </section>
+        </template>
+
+        <div lwc:if={full} class="own-full-backdrop" aria-hidden="true" onclick={closeFull}></div>
+        <section class={flushCls} role={flushRole} aria-modal={flushModal} aria-label={structureTitle}>
+            <div class="own-card__head">
+                <div><h3>{structureTitle}</h3><div class="text-xs text-muted">{structureSub}</div></div>
+                <button lwc:if={full} type="button" class="btn btn-secondary btn-sm" onclick={closeFull}><c-onb-icon name="x" size="sm"></c-onb-icon>Close full screen <span class="kbd">Esc</span></button>
+                <button lwc:else type="button" class="btn btn-secondary btn-sm" title="Open the structure in full screen" onclick={openFull}><c-onb-icon name="external" size="sm"></c-onb-icon>Full screen</button>
+            </div>
+            <div class="own-toolbar">
+                <div class="segmented" role="group" aria-label="View">
+                    <button type="button" data-view="chart" aria-pressed={chartPressed} onclick={setView}><c-onb-icon name="layers" size="sm"></c-onb-icon> Tree view</button>
+                    <button type="button" data-view="table" aria-pressed={tablePressed} onclick={setView}><c-onb-icon name="menu" size="sm"></c-onb-icon> Table view</button>
+                </div>
+                <div lwc:if={isChart} class="own-zoom" role="group" aria-label="Zoom">
+                    <button type="button" class="btn btn-secondary btn-sm btn-icon" data-zoom="-0.1" aria-label="Zoom out" onclick={handleZoom}>−</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-zoom="0" data-zoom-label title="Reset to 100%" onclick={handleZoom}>{zoomLabel}</button>
+                    <button type="button" class="btn btn-secondary btn-sm btn-icon" data-zoom="0.1" aria-label="Zoom in" onclick={handleZoom}>+</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick={handleFit}>Fit</button>
+                </div>
+                <div lwc:else class="row" style="gap:6px"><button type="button" class="btn btn-secondary btn-sm" onclick={expandAll}>Expand all</button><button type="button" class="btn btn-secondary btn-sm" onclick={collapseAll}>Collapse all</button></div>
+                <label class="check own-ubo-toggle"><input type="checkbox" checked={uboOnly} onchange={toggleUboOnly}><span>Highlight UBO path</span></label>
+                <span class="grow"></span>
+                <template lwc:if={editable}>
+                    <button type="button" class="btn btn-ghost btn-sm" disabled={undoDisabled} onclick={undo}><c-onb-icon name="refresh" size="sm"></c-onb-icon>Undo</button>
+                    <button lwc:if={showSampleBtn} type="button" class="btn btn-ghost btn-sm" onclick={loadSample}><c-onb-icon name="sparkle" size="sm"></c-onb-icon>Load sample</button>
+                </template>
+            </div>
+            <div class="own-layout">
+                <div class="own-main">
+                    <div lwc:if={isChart} class="own-canvas-wrap" data-wrap onwheel={handleWheel}>
+                        <div class="own-sizer" data-sizer><div class="own-canvas" data-canvas><c-onb-ownership-node node={tree}></c-onb-ownership-node></div></div>
+                    </div>
+                    <div lwc:else class="own-table" role="treegrid" aria-label="Ownership structure">
+                        <div class="own-row own-row--head" role="row"><div>Name</div><div>Type</div><div class="num">Share</div>
+                            <div class="num">Effective<c-onb-pop icon="true" title="Effective ownership" text="Share of the company ultimately held, multiplying percentages along the chain. Example: 40% of a company that owns 45% = 18% effective."></c-onb-pop></div><div>UBO</div><div></div></div>
+                        <template for:each={tableRows} for:item="r">
+                            <div key={r.id} class={r.cls} role="row" aria-level={r.level} aria-expanded={r.expanded} data-id={r.id} draggable={r.draggable}
+                                onclick={selectRow} ondragstart={rowDragStart} ondragend={endDrag} ondragover={rowDragOver} ondragleave={rowDragLeave} ondrop={rowDrop}>
+                                <div class="own-row__name" style={r.nameStyle}>
+                                    <button lwc:if={r.hasKids} type="button" class="own-toggle" data-id={r.id} aria-label={r.toggleLabel} onclick={toggleRow}><c-onb-icon name={r.toggleIcon} size="sm"></c-onb-icon></button>
+                                    <span lwc:else class="own-toggle-sp"></span>
+                                    <span lwc:if={r.indent} class="own-conn" aria-hidden="true">↳</span>
+                                    <span class={r.dotCls}></span>
+                                    <div class="grow"><div class="fw-medium">{r.name}</div><div class="text-xs text-muted">{r.sub} <template for:each={r.tags} for:item="t"><span key={t.key} class={t.cls}>{t.text}</span></template></div></div>
+                                </div>
+                                <div><span class={r.kindCls}>{r.kindLabel}</span></div>
+                                <div class="num"><template lwc:if={r.notCompany}>{r.share}<div class="own-mini"><i style={r.barStyle}></i></div></template></div>
+                                <div class="num">{r.eff}</div>
+                                <div><span lwc:if={r.isUbo} class="own-tag ubo">UBO</span></div>
+                                <div class="own-row__acts"><div lwc:if={r.acts} class="own-acts inline">
+                                    <template for:each={r.acts} for:item="a"><button key={a.act} type="button" class="own-act" data-act={a.act} data-id={r.id} aria-label={a.label} title={a.label} onclick={rowAct}><c-onb-icon name={a.icon} size="sm"></c-onb-icon></button></template>
+                                </div></div>
+                            </div>
+                        </template>
+                    </div>
+                    <div class="own-legend"><span><i class="own-dot company"></i>Company</span><span><i class="own-dot corporate"></i>Corporate</span><span><i class="own-dot individual"></i>Individual</span><span><i class="own-dot ubo"></i>UBO (≥ {thresh}% effective)</span></div>
+                </div>
+                <aside class="own-panel" aria-label="Selected owner details" aria-live="polite">
+                    <p lwc:if={panel.none} class="text-sm text-muted">Select a card or row to see details.</p>
+                    <template lwc:else>
+                        <div class="own-panel__title">{panel.name}</div><div class="text-xs text-muted">{panel.kindText}</div>
+                        <div class="own-kvs">
+                            <template for:each={panel.kv} for:item="k"><div key={k.key} class="own-kv"><span>{k.label}</span><strong class={k.cls}>{k.value}</strong></div></template>
+                            <div lwc:if={panel.shareInput} class="own-kv"><span>Share in parent</span><span class="own-share-in"><input class="input" type="number" min="0" max="100" step="any" value={panel.share} data-id={panel.id} aria-label="Share in parent (%)" onchange={handleShareInput}>%</span></div>
+                            <template for:each={panel.tail} for:item="k"><div key={k.key} class="own-kv"><span>{k.label}</span><strong class={k.cls}>{k.value}</strong></div></template>
+                        </div>
+                        <div lwc:if={panel.showPending} class={panel.pendingCls} style="margin-top:12px"><c-onb-icon name={panel.pendingIcon}></c-onb-icon><div>{panel.pendingText}</div></div>
+                        <div lwc:if={panel.showOwners} class={panel.ownersCls} style="margin-top:8px"><c-onb-icon name={panel.ownersIcon}></c-onb-icon><div>{panel.ownersText}</div></div>
+                        <div lwc:if={panel.canEdit} class="own-panel__btns">
+                            <button type="button" class="btn btn-secondary btn-sm" data-act="edit" data-id={panel.id} onclick={panelAct}><c-onb-icon name="edit" size="sm"></c-onb-icon>Edit</button>
+                            <button lwc:if={panel.canAdd} type="button" class="btn btn-primary btn-sm" data-act="add" data-id={panel.id} onclick={panelAct}><c-onb-icon name="plus" size="sm"></c-onb-icon>Add owner</button>
+                            <template lwc:if={panel.canMove}>
+                                <button type="button" class="btn btn-secondary btn-sm" data-act="move" data-id={panel.id} onclick={panelAct}><c-onb-icon name="repeat" size="sm"></c-onb-icon>Relink</button>
+                                <button type="button" class="btn btn-danger-ghost btn-sm" data-act="del" data-id={panel.id} onclick={panelAct}><c-onb-icon name="trash" size="sm"></c-onb-icon>Delete</button>
+                            </template>
+                        </div>
+                    </template>
+                </aside>
+            </div>
+        </section>
+
+        <!-- readiness checks -->
+        <section lwc:if={showSummary} class="own-card" aria-label="Readiness checks">
+            <div class="own-card__head"><h3>Readiness checks</h3></div>
+            <ul class="own-checks">
+                <template lwc:if={hasChecks}>
+                    <template for:each={checks} for:item="c">
+                        <li key={c.key} class={c.cls}><span class={c.badgeCls}>{c.badge}</span><span class="grow">{c.text}</span>
+                            <button lwc:if={c.open} type="button" class="btn btn-link btn-sm" data-id={c.id} onclick={checkOpen}>Open</button></li>
+                    </template>
+                </template>
+                <li lwc:else class="text-sm text-muted">Add share classes and shareholders to see checks.</li>
+            </ul>
+        </section>
+    </div>
+
+    <!-- owner form -->
+    <c-onb-modal lwc:if={ownerVm} title={ownerTitle} size="lg" actions={ownerActions} onclose={closeModals} onmodalaction={saveOwner}>
+        <div onclick={ownerClick} oninput={ownerInput} onchange={ownerInput}>
+            <div lwc:if={ownerVm.error} class="alert alert--danger" role="alert" style="margin-bottom:16px"><c-onb-icon name="alert"></c-onb-icon><div>{ownerVm.error}</div></div>
+            <div class="own-form-top">
+                <fieldset lwc:if={ownerVm.isAdd} class="field" style="border:0;padding:0;margin:0"><legend class="label" style="margin-bottom:6px">Owner type</legend>
+                    <div class="segmented"><button type="button" data-kind="individual" aria-pressed={ownerVm.kindIndividual}>Individual</button><button type="button" data-kind="corporate" aria-pressed={ownerVm.kindCorporate}>Corporate</button></div></fieldset>
+                <span lwc:else class={ownerVm.kindCls}>{ownerVm.kindLabel}</span>
+                <div lwc:if={ownerVm.showPick} class="field"><label class="label" for="own-pick">Pre-fill from company officers</label>
+                    <select id="own-pick" class="select" data-pick=""><option value="">Choose an officer…</option><template for:each={ownerVm.officers} for:item="o"><option key={o.key} value={o.value}>{o.label}</option></template></select></div>
+                <div class="field"><label class="label" for="own-role">Role / note <span class="opt">(optional)</span></label><input id="own-role" class="input" data-role="" value={ownerVm.role} placeholder="e.g. Director, Beneficiary"></div>
+                <span class={ownerVm.pendingCls} style="align-self:end;margin-bottom:10px">{ownerVm.pendingText}</span>
+            </div>
+            <!-- passport reader: upload first, details fill in, the applicant checks and adds the rest -->
+            <section lwc:if={ownerVm.idp} class="pp" aria-label="Passport">
+                <template lwc:if={ownerVm.idp.idle}>
+                    <div class={ownerVm.idp.dropCls} data-pp-pick="" ondragover={ppOver} ondragleave={ppLeave} ondrop={ppDrop}>
+                        <span class="pp-drop__icon"><c-onb-icon name="passport"></c-onb-icon></span>
+                        <span class="pp-drop__text"><strong>Start with the passport</strong>
+                            <span>Upload the photo page and we’ll fill in the name, nationality, date of birth and passport details. You check them and add the rest.</span></span>
+                        <button type="button" class="btn btn-primary btn-sm pp-drop__btn" data-pp-pick=""><c-onb-icon name="upload" size="sm"></c-onb-icon>Upload passport</button>
+                    </div>
+                    <p lwc:if={ownerVm.idp.reject} class="error-msg" style="margin-top:8px"><c-onb-icon name="alert"></c-onb-icon><span>{ownerVm.idp.reject} Upload a PDF, JPG or PNG up to 10 MB.</span></p>
+                    <div class="pp-alt">
+                        <span class="text-xs text-muted">PDF, JPG or PNG · max 10 MB</span>
+                        <button type="button" class="btn btn-link btn-sm" data-pp-manual="">Enter details manually instead</button>
+                    </div>
+                    <div lwc:if={ownerVm.idp.showDemo} class="pp-lab"><span class="pp-lab__t"><c-onb-icon name="sparkle" size="sm"></c-onb-icon>Demo - try a sample passport:</span>
+                        <template for:each={ownerVm.idp.scenarios} for:item="sc"><button key={sc.key} type="button" class={sc.cls} data-pp-scenario={sc.id}>{sc.label}</button></template></div>
+                </template>
+                <div lwc:elseif={ownerVm.idp.manual} class="pp-manual"><c-onb-icon name="edit" size="sm"></c-onb-icon><span>Entering details manually.</span>
+                    <button type="button" class="btn btn-link btn-sm" data-pp-upload="">Upload a passport instead</button></div>
+                <div lwc:elseif={ownerVm.idp.reading} class="pp-card is-reading">
+                    <div class="pp-file"><span class="pp-file__icon"><c-onb-icon name="file-text"></c-onb-icon></span>
+                        <div class="grow"><div class="pp-file__name">{ownerVm.idp.file}</div><div class="text-xs text-muted">{ownerVm.idp.size} · reading the passport…</div></div></div>
+                    <ol class="pp-track"><template for:each={ownerVm.idp.track} for:item="t"><li key={t.key} class={t.cls}>{t.label}</li></template></ol>
+                </div>
+                <div lwc:elseif={ownerVm.idp.done} class={ownerVm.idp.cardCls}>
+                    <div class="pp-file"><span class="pp-file__icon"><c-onb-icon name="passport"></c-onb-icon></span>
+                        <div class="grow"><div class="pp-file__name">{ownerVm.idp.headline} <span class="pp-file__fn">· {ownerVm.idp.file}</span></div>
+                            <div class="pp-file__sum">{ownerVm.idp.summary}<template lwc:if={ownerVm.idp.real}> · <span class="pp-ai"><c-onb-icon name="sparkle" size="sm"></c-onb-icon>Read by AI - check each value</span></template></div></div>
+                        <div class="pp-file__acts">
+                            <button type="button" class="btn btn-ghost btn-sm" data-pp-view=""><c-onb-icon name="eye" size="sm"></c-onb-icon>{ownerVm.idp.viewLabel}</button>
+                            <button type="button" class="btn btn-ghost btn-sm" data-pp-pick=""><c-onb-icon name="refresh" size="sm"></c-onb-icon>Replace</button>
+                            <button type="button" class="btn btn-ghost btn-sm btn-icon" data-pp-remove="" aria-label="Remove passport"><c-onb-icon name="trash" size="sm"></c-onb-icon></button></div></div>
+                    <div lwc:if={ownerVm.idp.warning} class={ownerVm.idp.warning.cls} role="alert"><c-onb-icon name="alert"></c-onb-icon>
+                        <div><div class="alert__title">{ownerVm.idp.warning.title}</div>{ownerVm.idp.warning.text}
+                            <div class="pp-warn__acts"><button type="button" class="btn btn-secondary btn-sm" data-pp-pick=""><c-onb-icon name="upload" size="sm"></c-onb-icon>Upload another passport</button></div></div></div>
+                    <div lwc:if={ownerVm.idp.view} class={ownerVm.idp.sheetCls} aria-label="Passport as read">
+                        <img lwc:if={ownerVm.idp.photo} class="pp-photo" src={ownerVm.idp.photo} alt="The uploaded passport">
+                        <div class="pp-sheet__head"><span>{ownerVm.idp.sheetTitle}</span><strong>P</strong></div>
+                        <div class="pp-sheet__id"><span class="pp-sheet__face" aria-hidden="true"></span>
+                            <dl class="pp-sheet__grid"><template for:each={ownerVm.idp.sheet} for:item="r"><div key={r.key}><dt>{r.label}</dt><dd class={r.cls}>{r.value}</dd></div></template></dl></div>
+                        <div lwc:if={ownerVm.idp.mrz.length} class="pp-mrz"><template for:each={ownerVm.idp.mrz} for:item="m"><div key={m.key}>{m.text}</div></template></div>
+                    </div>
+                    <ul lwc:if={ownerVm.idp.hasIssues} class="pp-ai-issues"><template for:each={ownerVm.idp.issues} for:item="x"><li key={x.key}>{x.text}</li></template></ul>
+                    <div lwc:if={ownerVm.idp.showConfirmAll} class="pp-confirm"><c-onb-icon name="info" size="sm"></c-onb-icon>
+                        <span class="grow">Check the details below against the passport.<template lwc:if={ownerVm.idp.nextStep}> {ownerVm.idp.nextStep}</template></span>
+                        <button type="button" class="btn btn-secondary btn-sm" data-pp-confirm-all=""><c-onb-icon name="check" size="sm"></c-onb-icon>{ownerVm.idp.confirmAllLabel}</button></div>
+                </div>
+                <input type="file" class="pp-input" accept=".pdf,.jpg,.jpeg,.png" data-pp-file="" tabindex="-1" aria-hidden="true">
+            </section>
+            <div class="own-fsec"><h4>{ownerVm.holdTitle}</h4>
+                <template lwc:if={ownerVm.isDirect}>
+                    <div lwc:if={ownerVm.noClasses} class="alert alert--danger"><c-onb-icon name="alert"></c-onb-icon><div>No share classes defined. Close this form and add a share class first.</div></div>
+                    <div lwc:else class="own-holds">
+                        <template for:each={ownerVm.holdings} for:item="h">
+                            <div key={h.key} class="own-hold">
+                                <select class="select" data-hold-class={h.index} aria-label="Share class"><option value="">Select class…</option><template for:each={h.classes} for:item="k"><option key={k.key} value={k.value} selected={k.selected}>{k.label}</option></template></select>
+                                <input class="input" type="number" min="0" data-hold-shares={h.index} value={h.shares} placeholder="No. of shares" aria-label="Number of shares">
+                                <span class="own-hold__calc">{h.calc}</span>
+                                <span class="row" style="gap:4px"><button lwc:if={h.showMax} type="button" class="btn btn-link btn-sm" data-hold-max={h.index} title="Use all remaining shares">{h.maxLabel}</button>
+                                    <button type="button" class="btn btn-ghost btn-sm btn-icon" data-hold-rm={h.index} aria-label="Remove holding"><c-onb-icon name="x" size="sm"></c-onb-icon></button></span>
+                            </div>
+                        </template>
+                        <div class="row-between wrap" style="margin-top:8px"><button type="button" class="btn btn-secondary btn-sm" data-hold-add=""><c-onb-icon name="plus" size="sm"></c-onb-icon>Add class holding</button>
+                            <span class="own-calc__out">{ownerVm.valueHeld}<strong>{ownerVm.valuePct}</strong></span></div>
+                    </div>
+                </template>
+                <div lwc:if={ownerVm.parentFull} class="alert alert--warning" style="margin-bottom:12px"><c-onb-icon name="alert"></c-onb-icon>
+                    <div><div class="alert__title">{ownerVm.parentName} is already 100% owned</div>Its current owners already add up to 100%, so there is no % left for a new owner. Close this form, reduce another owner’s % (Edit on their card), then add this owner.</div></div>
+                <div lwc:if={ownerVm.isIndirect} class="own-calc">
+                    <div class="field"><label class="label" for="own-share">% of {ownerVm.parentName} owned <span class="req">*</span></label>
+                        <div class="input-group"><input id="own-share" class="input" type="number" min="0" max="100" step="any" data-share="" value={ownerVm.share} style="border-radius:6px 0 0 6px"><span class="own-suffix">%</span></div></div>
+                    <button type="button" class="btn btn-secondary btn-sm" data-fill-share={ownerVm.free} disabled={ownerVm.freeDisabled}>{ownerVm.freeLabel}</button>
+                    <div class="own-calc__out">Effective ownership in company: <strong>{ownerVm.calc}</strong> <span class="text-faint">{ownerVm.calcSub}</span></div>
+                </div>
+            </div>
+            <template for:each={ownerVm.sections} for:item="sec">
+                <div key={sec.key} class="own-fsec"><h4>{sec.title}</h4><div class="field-grid">
+                    <template for:each={sec.fields} for:item="f">
+                        <fieldset lwc:if={f.isYesNo} key={f.key} class={f.wrapCls} style="border:0;padding:0;margin:0"><legend class="label" style="margin-bottom:6px">{f.label}<span lwc:if={f.req} class="req"> *</span></legend>
+                            <div class="segmented"><template for:each={f.yn} for:item="o"><button key={o.key} type="button" data-yn={f.k} data-v={o.value} aria-pressed={o.pressed}>{o.value}</button></template></div>
+                            <p lwc:if={f.bad} class="error-msg"><c-onb-icon name="alert"></c-onb-icon><span>Required</span></p></fieldset>
+                        <div lwc:else key={f.key} class={f.wrapCls}><label class="label" for={f.id}>{f.label}<span lwc:if={f.req} class="req"> *</span></label>
+                            <select lwc:if={f.isSelect} id={f.id} class="select" data-k={f.k}><option value="">Select…</option><template for:each={f.options} for:item="o"><option key={o.key} value={o.value} selected={o.selected}>{o.value}</option></template></select>
+                            <input lwc:else id={f.id} class="input" type={f.type} data-k={f.k} value={f.value}>
+                            <div lwc:if={f.fromDoc} class="pp-meta">
+                                <button type="button" class={f.srcCls} data-pp-hl={f.k} title="Show on the passport"><c-onb-icon name="passport" size="sm"></c-onb-icon>{f.srcLabel}</button>
+                                <span class={f.stateCls}>{f.stateText}</span>
+                                <button lwc:if={f.needsCheck} type="button" class="btn btn-link btn-sm pp-meta__ok" data-pp-confirm={f.k}><c-onb-icon name="check" size="sm"></c-onb-icon>Confirm</button></div>
+                            <div lwc:elseif={f.todo} class="pp-meta"><span class="pp-pill tone-neutral">Add this - not on the passport</span></div>
+                            <p lwc:if={f.bad} class="error-msg"><c-onb-icon name="alert"></c-onb-icon><span>Required</span></p></div>
+                    </template>
+                </div></div>
+            </template>
+            <div lwc:if={ownerVm.isCorporate} class="alert alert--info"><c-onb-icon name="info"></c-onb-icon>
+                <div lwc:if={ownerVm.exempt}><strong>Exempt:</strong> listed or wholly government-owned entities do not need their owners traced.</div>
+                <div lwc:else>After saving, use <strong>Add owner</strong> on this entity to declare its owners until natural persons are reached. Their % is the share <em>in this entity</em>.</div></div>
+        </div>
+    </c-onb-modal>
+
+    <!-- share class form -->
+    <c-onb-modal lwc:if={clsVm} title={clsVm.title} actions={clsVm.actions} onclose={closeModals} onmodalaction={saveClass}>
+        <div lwc:if={clsVm.error} class="alert alert--danger" role="alert" style="margin-bottom:16px"><c-onb-icon name="alert"></c-onb-icon><div>{clsVm.error}</div></div>
+        <div class="field-grid" oninput={clsInput} onchange={clsInput}>
+            <div class="field"><label class="label" for="cl-type">Class of shares <span class="req">*</span></label>
+                <select id="cl-type" class="select" data-c="type"><option value="">Select…</option><template for:each={clsVm.types} for:item="t"><option key={t.key} value={t.value} selected={t.selected}>{t.value}</option></template></select></div>
+            <div class="field"><label class="label" for="cl-cur">Share currency <span class="req">*</span></label>
+                <select id="cl-cur" class="select" data-c="currency"><template for:each={clsVm.currencies} for:item="t"><option key={t.key} value={t.value} selected={t.selected}>{t.value}</option></template></select></div>
+            <div class="field"><label class="label" for="cl-nom">Nominal value of each share <span class="req">*</span> <c-onb-pop icon="true" title="Nominal value" text="The face value of one share as stated in the Articles of Association. Ownership percentages are weighted by value (shares × nominal)."></c-onb-pop></label>
+                <input id="cl-nom" class="input" type="number" min="0" data-c="nominal" value={clsVm.nominal}></div>
+            <div class="field"><label class="label" for="cl-auth">Authorised number of shares <span class="req">*</span></label><input id="cl-auth" class="input" type="number" min="0" data-c="authorized" value={clsVm.authorized}></div>
+            <div class="field"><label class="label" for="cl-iss">Issued number of shares <span class="req">*</span></label><input id="cl-iss" class="input" type="number" min="0" data-c="issued" value={clsVm.issued}></div>
+            <div class="field own-calc__out" style="align-self:end;padding-bottom:12px">Issued value: <strong>{clsVm.value}</strong><span lwc:if={clsVm.exceeds} class="text-red"> · issued exceeds authorised</span></div>
+        </div>
+    </c-onb-modal>
+
+    <!-- relink -->
+    <c-onb-modal lwc:if={moveVm} title={moveVm.title} actions={moveVm.actions} onclose={closeModals} onmodalaction={saveMove}>
+        <div lwc:if={moveVm.error} class="alert alert--danger" role="alert" style="margin-bottom:16px"><c-onb-icon name="alert"></c-onb-icon><div>{moveVm.error}</div></div>
+        <p class="text-sm text-muted" style="margin-bottom:12px">Currently owned by <strong>{moveVm.current}</strong>. Choose the entity that should own it now.</p>
+        <div class="field"><label class="label" for="mv-p">New owner</label>
+            <select id="mv-p" class="select" onchange={moveParent}><template for:each={moveVm.parents} for:item="o"><option key={o.key} value={o.value} selected={o.selected}>{o.label}</option></template></select></div>
+        <div lwc:if={moveVm.toCompany} class="field-grid" style="margin-top:16px" oninput={moveInput} onchange={moveInput}>
+            <div class="field"><label class="label" for="mv-c">Class of shares</label><select id="mv-c" class="select" data-mv="classId"><template for:each={moveVm.classes} for:item="c"><option key={c.key} value={c.value} selected={c.selected}>{c.label}</option></template></select></div>
+            <div class="field"><label class="label" for="mv-s">Number of shares</label><input id="mv-s" class="input" type="number" min="0" data-mv="shares" value={moveVm.shares}></div>
+        </div>
+        <div lwc:else class="field" style="margin-top:16px" oninput={moveInput}><label class="label" for="mv-sh">Share in new owner (%)</label>
+            <input id="mv-sh" class="input" type="number" min="0" max="100" step="any" data-mv="share" value={moveVm.share}><p class="help">{moveVm.hint}</p></div>
+    </c-onb-modal>
+
+    <!-- confirmations -->
+    <c-onb-modal lwc:if={confirm} title={confirm.title} size="sm" actions={confirmActions} onclose={closeModals} onmodalaction={doConfirm}>
+        <p class="text-muted">{confirm.message}</p>
+    </c-onb-modal>
+</template>

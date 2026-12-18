@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>62.0</apiVersion>
+    <isExposed>false</isExposed>
+    <description>Side panel for a linked request (name approval, Document Notarization): impact on the application, timeline, contents and actions.</description>
+</LightningComponentBundle>

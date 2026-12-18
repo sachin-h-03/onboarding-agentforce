@@ -1,0 +1,19 @@
+<template>
+    <div class={node.tnCls}>
+        <div class={nodeCls} data-id={node.id} tabindex="0" role="button" draggable={node.draggable} aria-label={node.aria}
+            onclick={handleSelect} onkeydown={handleKey} ondragstart={handleDragStart} ondragend={handleDragEnd} ondragover={handleDragOver} ondragleave={handleDragLeave} ondrop={handleDrop}>
+            <span lwc:if={node.isCompany} class="own-kind"><c-onb-icon name="building" size="sm"></c-onb-icon></span>
+            <span lwc:else class="own-pct">{node.pct}</span>
+            <div class="own-nm">{node.name}</div><div class="own-meta">{node.role}</div>
+            <div lwc:if={node.hs} class="own-meta">{node.hs}</div>
+            <div lwc:if={node.eff} class="own-meta">effective <strong>{node.eff}</strong></div>
+            <div class="own-tags"><span lwc:if={node.isUbo} class="own-tag ubo">UBO</span><template for:each={node.tags} for:item="t"><span key={t.key} class={t.cls}>{t.text}</span></template></div>
+            <div lwc:if={node.acts} class="own-acts">
+                <template for:each={node.acts} for:item="a"><button key={a.act} type="button" class="own-act" data-act={a.act} aria-label={a.label} title={a.label} onclick={handleAct}><c-onb-icon name={a.icon} size="sm"></c-onb-icon></button></template>
+            </div>
+        </div>
+        <div lwc:if={node.hasKids} class="own-kids">
+            <template for:each={node.kids} for:item="k"><c-onb-ownership-node key={k.id} node={k}></c-onb-ownership-node></template>
+        </div>
+    </div>
+</template>

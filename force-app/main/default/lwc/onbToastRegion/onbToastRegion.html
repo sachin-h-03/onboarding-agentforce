@@ -1,0 +1,14 @@
+<template>
+    <div class="toast-region" aria-live="polite">
+        <template for:each={items} for:item="t">
+            <div key={t.id} class={t.cls} role={t.role}>
+                <c-onb-icon name={t.icon}></c-onb-icon>
+                <div>
+                    <div class="toast__title">{t.title}</div>
+                    <div lwc:if={t.message}>{t.message}</div>
+                </div>
+                <button type="button" class="toast__close" aria-label="Dismiss" data-id={t.id} onclick={handleDismiss}><c-onb-icon name="x" size="sm"></c-onb-icon></button>
+            </div>
+        </template>
+    </div>
+</template>

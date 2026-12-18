@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Max_Today__c</fullName>
+    <description>Dates: no date after today.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>Not after today</label>
+    <defaultValue>false</defaultValue>
+    <type>Checkbox</type>
+</CustomField>

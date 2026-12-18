@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>62.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>Customer Onboarding Portal</masterLabel>
+    <description>Standalone Company Registration onboarding portal. All configuration and data are local to the component bundle (no Apex, no records) - safe to place on a public (guest) Experience Cloud page.</description>
+    <targets>
+        <target>lightningCommunity__Page</target>
+        <target>lightningCommunity__Default</target>
+        <target>lightning__AppPage</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightningCommunity__Default">
+            <property name="defaultScenario" type="String" label="Starting application state" default="draft"
+                datasource="draft,ready,review,correction,resubmitted,payment,verification,stage2,stage2Review,stage2Correction,approved"
+                description="Application state shown to a new visitor. Stage 1: draft, ready (ready to pay and submit), review, correction, resubmitted, payment (additional fee due), verification. Stage 2: stage2 (documents open), stage2Review, stage2Correction. approved (licence issued)."/>
+            <property name="hideScenarioSwitcher" type="Boolean" label="Hide the scenario switcher" default="false"
+                description="The header's Scenario selector lets a visitor switch between the predefined application states. Hide it for a single-scenario demonstration."/>
+            <property name="hideHeader" type="Boolean" label="Hide the portal header" default="false"
+                description="Hide the portal's own header when the site theme already provides one."/>
+            <property name="keepThemeMargins" type="Boolean" label="Keep the theme's side margins" default="false"
+                description="By default the portal spans the full window width, as in the prototype. Turn on to keep it inside the theme's content column."/>
+            <property name="businessPortalUrl" type="String" label="Business portal URL (optional)" default=""
+                description="When the licence is issued, a 'Go to my dashboard' button links here. Leave blank to hide it."/>
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

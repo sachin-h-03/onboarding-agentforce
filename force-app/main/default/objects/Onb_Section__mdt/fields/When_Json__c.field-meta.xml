@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>When_Json__c</fullName>
+    <description>When the section applies, as {"entity":["branch-uae"]}. Blank: always.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>Condition (JSON)</label>
+    <length>32768</length>
+    <type>LongTextArea</type>
+    <visibleLines>4</visibleLines>
+</CustomField>

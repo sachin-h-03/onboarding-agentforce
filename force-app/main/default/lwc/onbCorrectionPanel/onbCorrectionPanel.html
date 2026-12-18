@@ -1,0 +1,30 @@
+<template>
+    <div class="corr-list">
+        <template for:each={rows} for:item="it">
+            <article key={it.key} class={it.cls} data-focus-key={it.focusKey} tabindex="-1">
+                <div class="corr-item__head"><span class="corr-item__icon"><c-onb-icon name={it.icon} size="sm"></c-onb-icon></span>
+                    <div class="grow"><div class="corr-item__title">{it.title}</div><div class="corr-item__from"><template lwc:if={it.record}><span class="corr-item__rec"><c-onb-icon name="user" size="sm"></c-onb-icon>{it.record}</span> · </template>Comment from the {it.officer}</div></div>
+                    <span class={it.badgeCls}>{it.badge}</span></div>
+                <p class="corr-item__comment">{it.comment}</p>
+                <div lwc:if={it.canExplain} class="corr-explain">
+                    <button type="button" class="btn btn-link btn-sm corr-explain__btn" data-id={it.id} aria-expanded={it.explainOpen} aria-controls={it.explainId} aria-label={it.explainAria} onclick={toggleExplain}>
+                        <c-onb-icon name="sparkle" size="sm"></c-onb-icon>{it.explainLabel}</button>
+                    <div lwc:if={it.explainOpen} id={it.explainId} class="corr-explain__box" role="region" aria-live="polite">
+                        <p lwc:if={it.explainLoading} class="corr-explain__wait">Writing a plain-language explanation…</p>
+                        <p lwc:elseif={it.explainError} class="corr-explain__err">{it.explainError}</p>
+                        <template lwc:else>
+                            <p class="corr-explain__sum">{it.explainSummary}</p>
+                            <ol class="corr-explain__steps"><template for:each={it.explainSteps} for:item="s"><li key={s.key}>{s.text}</li></template></ol>
+                            <p class="corr-explain__note">Explanation written by AI from the reviewer’s comment. The reviewer’s comment above is what counts.</p>
+                        </template>
+                    </div>
+                </div>
+                <template for:each={it.prev} for:item="p">
+                    <div key={p.key} class="corr-prev"><span>{p.label}</span> <c-onb-icon lwc:if={p.isFile} name="file" size="sm"></c-onb-icon><s>{p.value}</s></div>
+                </template>
+                <details lwc:if={it.canReply} class="corr-note" open={it.replyOpen}><summary>No change needed? Tell the reviewer why</summary>
+                    <textarea class="textarea" rows="2" data-id={it.id} aria-label={it.replyLabel} placeholder="e.g. The name is correct - attached trade mark certificate" data-value={it.response} oninput={handleReply}></textarea></details>
+            </article>
+        </template>
+    </div>
+</template>

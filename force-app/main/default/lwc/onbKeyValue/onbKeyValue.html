@@ -1,0 +1,21 @@
+<template>
+    <dl class="kv">
+        <template for:each={rows} for:item="r">
+            <div key={r.key} class={r.cls}>
+                <dt>{r.label}</dt>
+                <dd lwc:if={r.isActivities}>
+                    <div class="act__selected act__selected--ro">
+                        <div class="act__sel-head"><div><div class="fw-medium">Selected activities</div><div class="text-xs text-muted">{r.actCount}</div></div></div>
+                        <table lwc:if={r.hasActs} class="table table--compact act__table">
+                            <thead><tr><th scope="col" style="width:64px">Main</th><th scope="col">Activity</th></tr></thead>
+                            <tbody><template for:each={r.acts} for:item="a"><tr key={a.key} class={a.cls}><td class="act__main-cell"><span lwc:if={a.isMain} class="badge badge--success badge--plain">Main</span></td><td><div class="cell-title">{a.name}</div><div class="cell-sub">{a.category}</div></td></tr></template></tbody>
+                        </table>
+                    </div>
+                </dd>
+                <dd lwc:elseif={r.isChips}><div class="chip-list"><template for:each={r.chips} for:item="c"><span key={c.key} class="chip">{c.text}</span></template></div></dd>
+                <dd lwc:elseif={r.empty} dir={r.dir}><span class="text-faint">—</span></dd>
+                <dd lwc:else dir={r.dir}>{r.value}</dd>
+            </div>
+        </template>
+    </dl>
+</template>

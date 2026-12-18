@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Stage__c</fullName>
+    <defaultValue>1</defaultValue>
+    <description>Which stage the application is in, read with Status__c. 1 = application and payment (details, names, officers, ownership; approved with one name reserved). 2 = documents (generated, notarised and supporting documents), opened by the Authority when it approves Stage 1 (Status__c = Documents required). Set by the Authority, never by the applicant.</description>
+    <externalId>false</externalId>
+    <inlineHelpText>1 = application and payment. 2 = documents, after Stage 1 is approved. Set this to 2 together with Status = Documents required when approving Stage 1.</inlineHelpText>
+    <label>Stage</label>
+    <precision>1</precision>
+    <required>false</required>
+    <scale>0</scale>
+    <trackTrending>false</trackTrending>
+    <type>Number</type>
+    <unique>false</unique>
+</CustomField>

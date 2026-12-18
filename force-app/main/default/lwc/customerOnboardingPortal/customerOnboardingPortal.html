@@ -1,0 +1,153 @@
+<template>
+    <div class={appClass} dir={dir} style={bleedStyle} ononbaction={handleAction} ononbtoast={handleToast} onkeydown={handleKey}>
+        <template lwc:if={ready}>
+            <c-onb-header lwc:if={showHeader} lwc:ref="header" user={user} scenario={scenario} show-scenario={showScenario} show-act-as={showActAs} acting-as={actingAs} lang={lang} notifications={notifications} app-id={headerAppId}></c-onb-header>
+            <div class="shell">
+                <main class="main" tabindex="-1" lwc:ref="main">
+                    <div class="main__inner">
+                        <!-- ============ Home ============ -->
+                        <!-- ============ Signed in, no request yet ============ -->
+                        <template lwc:if={isEmpty}>
+                            <c-onb-page-header title={welcomeTitle}></c-onb-page-header>
+                            <section class="onb-hero is-neutral" aria-labelledby="onb-empty-title">
+                                <span class="onb-hero__icon"><c-onb-icon name="file-text"></c-onb-icon></span>
+                                <div class="grow">
+                                    <h2 id="onb-empty-title">Start your application</h2>
+                                    <p>You have no service requests yet. Start a company registration - your answers are saved to your account as you go, and the assistant can help you fill it in.</p>
+                                </div>
+                                <div class="onb-hero__cta">
+                                    <button type="button" class="btn btn-primary btn-lg" onclick={handleNewRequest} disabled={creating}><c-onb-icon name="plus" size="sm"></c-onb-icon>Start new application</button>
+                                </div>
+                            </section>
+                        </template>
+                        <c-onb-home lwc:elseif={isHome} app={app} app-data={homeData} user={user} has-corr-draft={hasCorrDraft} has-s2-draft={hasS2Draft} business-portal-url={businessPortalUrl}></c-onb-home>
+
+                        <!-- ============ Simulated Authority officer: choose what goes back for correction ============ -->
+                        <c-onb-review-console lwc:elseif={isOfficer} app={app} app-data={officerData} definition={officerDefinition}></c-onb-review-console>
+
+                        <!-- ============ Service details ============ -->
+                        <c-onb-service-details lwc:elseif={isService} app={app}></c-onb-service-details>
+
+                        <!-- ============ Additional payment ============ -->
+                        <c-onb-payment lwc:elseif={isPayment} app={app} user={user} mode="page"></c-onb-payment>
+
+                        <!-- ============ Application ============ -->
+                        <template lwc:elseif={isApplication}>
+                            <c-onb-confirmation lwc:if={submitted} app={S.req} user={user} paid={paidByCard} fees={confirmationFees} company={confirmationCompany} resubmitted={S.resubmitted} stage2={confirmationStage2}></c-onb-confirmation>
+                            <template lwc:else>
+                                <c-onb-page-header crumbs={appHeader.crumbs} title={appHeader.title} rich-desc={appHeader.corr}>
+                                    <span lwc:if={appHeader.corr} slot="desc">{appHeader.returnedBy}<strong>{appHeader.dueBy}</strong></span>
+                                    <span slot="actions" style="display:contents">
+                                        <c-onb-linked-requests lwc:if={linked} vm={linked}></c-onb-linked-requests>
+                                        <template for:each={appHeader.buttons} for:item="b">
+                                            <button key={b.key} type="button" class={b.cls} data-act={b.act} data-view={b.view} onclick={handleHeaderButton}><c-onb-icon name={b.icon} size="sm"></c-onb-icon>{b.label}</button>
+                                        </template>
+                                    </span>
+                                </c-onb-page-header>
+                                <div class={layoutCls} lwc:ref="layout">
+                                    <aside class={stepperCls} id="sr-stepper" aria-label="Request progress" data-guide="stepper"><c-onb-stepper vm={stepper}></c-onb-stepper></aside>
+                                    <div class="sr-content">
+                                        <div data-guide="stepper"><c-onb-stepper vm={stepper} compact="true"></c-onb-stepper></div>
+                                        <div tabindex="-1" lwc:ref="step">
+                                            <div data-guide="step-header"><c-onb-step-header vm={stepHeader}></c-onb-step-header></div>
+                                            <div data-guide="step-body">
+                                                <c-onb-drivers lwc:if={isDrivers} vm={driversVm}></c-onb-drivers>
+                                                <c-onb-form-step lwc:elseif={isForm} step={step} values={values} errors={formErrors} nc-rows={ncRows} read-only={readOnly} name-approval={nameApprovalVm}></c-onb-form-step>
+                                                <template lwc:elseif={isRecordCorr}>
+                                                    <c-onb-record-correction vm={recordCorr}></c-onb-record-correction>
+                                                    <details class="rcx-context">
+                                                        <summary><c-onb-icon name="eye" size="sm"></c-onb-icon>View the whole section as submitted (read-only)</summary>
+                                                        <c-onb-officers lwc:if={isOfficers} officers={values.officers} role-rules={roleRules} read-only></c-onb-officers>
+                                                        <c-onb-ownership lwc:elseif={isShares} state={values.ownership} company-name={companyName} mode="structure" read-only officers={officersLite}></c-onb-ownership>
+                                                        <c-onb-ubo lwc:elseif={isUbo} ownership={values.ownership} company-name={companyName} ubo-other={values.uboOther} confirmed={values.uboConfirmed} read-only shares-index={sharesIndex} shares-title={sharesTitle}></c-onb-ubo>
+                                                    </details>
+                                                </template>
+                                                <c-onb-officers lwc:elseif={isOfficers} officers={values.officers} role-rules={roleRules} read-only={readOnly}></c-onb-officers>
+                                                <template lwc:elseif={isShares}>
+                                                    <div lwc:if={editableShares} class="alert alert--info" style="margin-bottom:16px"><c-onb-icon name="info"></c-onb-icon><div><div class="alert__title">How it works</div>
+                                                        <ol class="how-list"><li>Add <strong>share classes</strong> - nominal value, authorised and issued shares.</li><li>Add <strong>direct shareholders</strong> and allocate 100% of every class. Percentages are calculated from the value held.</li>
+                                                            <li>For <strong>corporate shareholders</strong>, add their owners until natural persons are reached. UBOs (≥ 25% effective) are identified automatically.</li><li><strong>Drag</strong> any owner onto another entity to restructure - all figures recalculate instantly.</li></ol></div></div>
+                                                    <c-onb-ownership state={values.ownership} company-name={companyName} mode="structure" read-only={readOnly} officers={officersLite}></c-onb-ownership>
+                                                </template>
+                                                <c-onb-ubo lwc:elseif={isUbo} ownership={values.ownership} company-name={companyName} ubo-other={values.uboOther} confirmed={values.uboConfirmed}
+                                                    read-only={readOnly} show-errors={showErrorsNow} shares-index={sharesIndex} shares-title={sharesTitle}></c-onb-ubo>
+                                                <c-onb-documents lwc:elseif={isDocuments} step={step} uploads={values.uploads} generated={generatedDocs} read-only={readOnly} show-errors={showErrorsNow} company-name={companyName}></c-onb-documents>
+                                                <c-onb-doc-generation lwc:elseif={isDocGen} vm={docGenVm}></c-onb-doc-generation>
+                                                <c-onb-review lwc:elseif={isReview} blocks={reviewBlocks} tally={tally} rows={readinessRows} values={values} shares={shareSummary} ubo={uboSummary}
+                                                    generated-count={generatedCount} read-only={readOnly} show-errors={showErrorsNow}></c-onb-review>
+                                                <c-onb-payment-step lwc:elseif={isPaymentStep} fees={fees} values={values} error={paymentError} read-only={readOnly}></c-onb-payment-step>
+                                                <c-onb-resubmit lwc:elseif={isResubmit} vm={resubmitVm}></c-onb-resubmit>
+                                                <div lwc:elseif={isStage2Submit} class="stack-lg">
+                                                    <div lwc:if={stage2Vm.approved} class="alert alert--success"><c-onb-icon name="check-circle"></c-onb-icon><div><div class="alert__title">Stage 1 approved · “{stage2Vm.approved}” is reserved</div>Your documents carry this name and the details approved in Stage 1.</div></div>
+                                                    <c-onb-section title="Your Stage 2 documents" desc="Every step must be complete to submit.">
+                                                        <ul class="corr-sums">
+                                                            <template for:each={stage2Vm.rows} for:item="r">
+                                                                <li key={r.key} class={r.cls}><span class="corr-sum__mark"><c-onb-icon name={r.icon} size="sm"></c-onb-icon></span>
+                                                                    <span class="grow"><span class="fw-medium">{r.title}</span><span class="text-sm text-muted" style="display:block">{r.count}</span></span>
+                                                                    <button type="button" class="btn btn-link btn-sm" data-index={r.index} onclick={gotoS2Row}>Open</button></li>
+                                                            </template>
+                                                        </ul>
+                                                    </c-onb-section>
+                                                    <c-onb-section title="Declaration">
+                                                        <div class="form-grid"><c-onb-field field={s2DeclField} values={values} error={s2DeclError}></c-onb-field></div>
+                                                    </c-onb-section>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div data-guide="actions"><c-onb-action-bar vm={actions}></c-onb-action-bar></div>
+                                    </div>
+                                    <aside lwc:if={corrSummary} class="sr-corr" aria-label="Corrections" data-guide="corr-items"><c-onb-corr-summary vm={corrSummary}></c-onb-corr-summary></aside>
+                                </div>
+                                <div lwc:if={sheetOpen} class="sheet-scrim" onclick={closeSheet}></div>
+                            </template>
+                        </template>
+                    </div>
+                </main>
+            </div>
+
+            <!-- ============ Modals ============ -->
+            <c-onb-modal lwc:if={checklistOpen} title={checklistTitle} subtitle={checklistSubtitle} size="lg" actions={checklistActions} onclose={closeChecklist} onmodalaction={checklistAction}>
+                <c-onb-readiness tally={tally} rows={readinessRows}></c-onb-readiness>
+            </c-onb-modal>
+
+            <c-onb-modal lwc:if={impact} title="Change how your application is set up?" subtitle="Your answers so far are safe - here is exactly what this change does." size="lg" actions={impactActions} onclose={closeImpact} onmodalaction={applyImpact}>
+                <div class="drv-imp">
+                    <div class="drv-imp__changes">
+                        <template for:each={impact.vm.changes} for:item="c"><div key={c.key}><span class="text-xs text-muted">{c.q}</span><div><s>{c.from}</s> <c-onb-icon name="arrow-right" size="sm"></c-onb-icon> <strong>{c.to}</strong></div></div></template>
+                    </div>
+                    <section lwc:if={impact.vm.hasAside} class="drv-imp__group is-aside"><h3><c-onb-icon name="archive" size="sm"></c-onb-icon>Set aside - kept, but not submitted</h3>
+                        <ul class="drv-imp__list"><template for:each={impact.vm.aside} for:item="x"><li key={x.key}><c-onb-icon name={x.icon} size="sm"></c-onb-icon><span><strong>{x.title}</strong> - {x.text}</span></li></template></ul>
+                        <p class="text-xs text-muted">Change back any time and they return as you left them. Anything still set aside when you submit is removed.</p></section>
+                    <section lwc:if={impact.vm.hasAdded} class="drv-imp__group is-added"><h3><c-onb-icon name="plus" size="sm"></c-onb-icon>Added to your application</h3>
+                        <ul class="drv-imp__list"><template for:each={impact.vm.added} for:item="x"><li key={x.key}><c-onb-icon name={x.icon} size="sm"></c-onb-icon><span><strong>{x.title}</strong> - {x.text}</span></li></template></ul></section>
+                    <section lwc:if={impact.vm.hasRestored} class="drv-imp__group is-restored"><h3><c-onb-icon name="repeat" size="sm"></c-onb-icon>Back with your earlier answers</h3>
+                        <ul class="drv-imp__list"><template for:each={impact.vm.restored} for:item="x"><li key={x.key}><c-onb-icon name={x.icon} size="sm"></c-onb-icon><span><strong>{x.title}</strong> - {x.text}</span></li></template></ul></section>
+                    <section lwc:if={impact.vm.hasReview} class="drv-imp__group is-review"><h3><c-onb-icon name="flag" size="sm"></c-onb-icon>Check again</h3>
+                        <ul class="drv-imp__list"><template for:each={impact.vm.review} for:item="x"><li key={x.key}><c-onb-icon name={x.icon} size="sm"></c-onb-icon><span><strong>{x.title}</strong> - {x.text}</span></li></template></ul></section>
+                    <p lwc:if={impact.vm.declarationReset} class="text-xs text-muted"><c-onb-icon name="info" size="sm"></c-onb-icon> You’ll need to confirm the declaration again on the Review step.</p>
+                </div>
+            </c-onb-modal>
+
+            <c-onb-modal lwc:if={guidelinesOpen} title={guidelinesTitle} size="lg" onclose={closeGuidelines}>
+                <div class="alert alert--info" style="margin-bottom:16px"><c-onb-icon name="info"></c-onb-icon><div>{guidelinesNote}</div></div>
+                <template for:each={guidelineGroups} for:item="g">
+                    <div key={g.key}><h3 class="guide-modal__h"><c-onb-icon name={g.icon} size="sm"></c-onb-icon>{g.title}</h3>
+                        <ul class="req-list"><template for:each={g.items} for:item="x"><li key={x.key}><c-onb-icon name="check-circle"></c-onb-icon><span>{x.text}</span></li></template></ul></div>
+                </template>
+            </c-onb-modal>
+
+            <c-onb-request-panel lwc:if={requestPanel} vm={requestPanel}></c-onb-request-panel>
+            <c-onb-payment lwc:if={payModal} app={app} user={user} mode="modal"></c-onb-payment>
+            <c-onb-payment lwc:if={payStatus} app={app} user={user} mode="status"></c-onb-payment>
+
+            <!-- ============ In-app guidance (generic c-guided-tour; content passed from here) ============ -->
+            <c-guided-tour lwc:if={tourAvailable} lwc:ref="tour" steps={tour.steps} tour-title={tour.title} labels={tourLabels}
+                storage-key={tour.storageKey} auto-start={tourAuto} show-launcher open={tourOpen} target-resolver={resolveTourTarget}
+                ontourclose={handleTourClose}></c-guided-tour>
+
+            <c-onb-toast-region toasts={toasts} ondismiss={handleDismiss}></c-onb-toast-region>
+            <div class="fm-progress" aria-hidden="true" style={progressStyle}></div>
+            <button type="button" class={topCls} aria-label="Back to top" title="Back to top" onclick={backToTop}><c-onb-icon name="arrow-right"></c-onb-icon></button>
+        </template>
+    </div>
+</template>

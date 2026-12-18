@@ -1,0 +1,18 @@
+{
+  "name": "onboarding-portal-static",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Static HTML build of the Customer Onboarding portal POC - compiled from force-app/main/default/lwc with LWC OSS (no copy of the source).",
+  "type": "module",
+  "scripts": {
+    "build": "rollup -c",
+    "watch": "rollup -c -w",
+    "serve": "node serve.mjs"
+  },
+  "devDependencies": {
+    "@lwc/rollup-plugin": "9.5.3",
+    "@lwc/synthetic-shadow": "9.5.3",
+    "lwc": "9.5.3",
+    "rollup": "4.67.5"
+  }
+}

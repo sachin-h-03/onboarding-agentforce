@@ -1,0 +1,9 @@
+<template>
+    <svg class={svgClass} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <template for:each={shapes} for:item="s">
+            <path lwc:if={s.isPath} key={s.key} d={s.d} opacity={s.opacity}></path>
+            <rect lwc:elseif={s.isRect} key={s.key} x={s.x} y={s.y} width={s.width} height={s.height} rx={s.rx}></rect>
+            <circle lwc:else key={s.key} cx={s.cx} cy={s.cy} r={s.r}></circle>
+        </template>
+    </svg>
+</template>

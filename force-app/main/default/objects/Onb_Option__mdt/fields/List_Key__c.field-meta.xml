@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>List_Key__c</fullName>
+    <description>The list the option belongs to (countries, dial, roles, driver.entity, zone, building, ubo.basis).</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>List key</label>
+    <length>255</length>
+    <required>false</required>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Accept__c</fullName>
+    <description>File types for this upload, comma separated. Blank: the service default.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>Accepted file types</label>
+    <length>255</length>
+    <required>false</required>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

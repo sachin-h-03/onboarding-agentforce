@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Status__c</fullName>
+    <description>Lifecycle status. Drives what the applicant and the agent may change.</description>
+    <label>Status</label>
+    <required>false</required>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Draft</fullName>
+                <default>true</default>
+                <label>Draft</label>
+            </value>
+            <value>
+                <fullName>Submitted</fullName>
+                <default>false</default>
+                <label>Submitted</label>
+            </value>
+            <value>
+                <fullName>Under review</fullName>
+                <default>false</default>
+                <label>Under review</label>
+            </value>
+            <value>
+                <fullName>Documents requested</fullName>
+                <default>false</default>
+                <label>Documents requested</label>
+            </value>
+            <value>
+                <fullName>Documents required</fullName>
+                <default>false</default>
+                <label>Documents required</label>
+            </value>
+            <value>
+                <fullName>Returned for correction</fullName>
+                <default>false</default>
+                <label>Returned for correction</label>
+            </value>
+            <value>
+                <fullName>Returned for payment</fullName>
+                <default>false</default>
+                <label>Returned for payment</label>
+            </value>
+            <value>
+                <fullName>Payment under verification</fullName>
+                <default>false</default>
+                <label>Payment under verification</label>
+            </value>
+            <value>
+                <fullName>Licence issued</fullName>
+                <default>false</default>
+                <label>Licence issued</label>
+            </value>
+            <value>
+                <fullName>Completed</fullName>
+                <default>false</default>
+                <label>Completed</label>
+            </value>
+            <value>
+                <fullName>Cancelled</fullName>
+                <default>false</default>
+                <label>Cancelled</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+    <trackHistory>true</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+</CustomField>

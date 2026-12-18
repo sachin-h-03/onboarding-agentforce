@@ -1,0 +1,40 @@
+<template>
+    <template lwc:if={hasData}>
+        <c-onb-section title="Identified ultimate beneficial owners" rich-desc="true">
+            <span slot="desc">{identifiedDesc} <c-onb-pop icon="true" title="Effective ownership" text="Multiply the percentages along the chain. Example: 60% of a company that owns 45% of the applicant = 27% effective ownership, which makes that person a UBO."></c-onb-pop></span>
+            <button lwc:if={editable} slot="action" type="button" class="btn btn-secondary btn-sm" onclick={gotoShares}><c-onb-icon name="edit" size="sm"></c-onb-icon>Edit structure</button>
+            <div lwc:if={hasUbos} class="ubo-grid">
+                <template for:each={cards} for:item="u">
+                    <article key={u.id} class="ubo-card">
+                        <div class="ubo-card__top"><span class="avatar avatar--lg avatar--red">{u.initials}</span><div class="grow"><div class="fw-medium">{u.name}</div><div class="text-xs text-muted">{u.sub}</div></div>
+                            <div class="ubo-card__pct"><span>{u.eff}</span><small>effective</small></div></div>
+                        <div class="ubo-card__path" aria-label="Ownership chain"><span class="ubo-hop is-company">{companyName}</span>
+                            <template for:each={u.path} for:item="h"><span key={h.key} class="ubo-arrow"><c-onb-icon name="chevron-right" size="sm"></c-onb-icon>{h.share}</span><span key={h.key2} class="ubo-hop">{h.name}</span></template></div>
+                        <div class="row wrap" style="gap:6px;margin-top:10px"><span class={u.directCls}>{u.directLabel}</span><span class={u.detailCls}>{u.detailLabel}</span><span lwc:if={u.pep} class="badge badge--danger">PEP</span></div>
+                    </article>
+                </template>
+            </div>
+            <div lwc:else class="alert alert--warning"><c-onb-icon name="alert-triangle"></c-onb-icon><div><div class="alert__title">No individual reaches {thresh}% effective ownership</div>Declare the natural person who ultimately controls the company - or the senior managing official - under “UBO by other means” below.</div></div>
+        </c-onb-section>
+        <c-onb-section title="Ownership chain" desc="Tree and table views of the full structure with UBO paths highlighted." flush="true">
+            <div class="own-host"><c-onb-ownership state={ownership} company-name={companyName} mode="ubo" read-only="true"></c-onb-ownership></div>
+        </c-onb-section>
+        <c-onb-section title="UBO by other means" desc="Declare anyone who controls the company through means other than ownership, or a senior managing official where no natural person reaches the threshold." flush="true" focus-key="ubo-other">
+            <button lwc:if={editable} slot="action" type="button" class="btn btn-secondary btn-sm" onclick={openAdd}><c-onb-icon name="plus" size="sm"></c-onb-icon>Add UBO by other means</button>
+            <div lwc:if={hasOther} class="table-wrap"><table class="table table--stack"><thead><tr><th>Name</th><th>Basis</th><th class="num">Share %</th><th class="actions"><span class="sr-only">Actions</span></th></tr></thead><tbody>
+                <template for:each={others} for:item="u"><tr key={u.id}><td data-label="Name" class="cell-title">{u.name}<div class="cell-sub">{u.sub}</div></td><td data-label="Basis">{u.basis}</td><td data-label="Share %" class="num">{u.share}</td>
+                    <td class="actions"><button lwc:if={editable} type="button" class="btn btn-danger-ghost btn-sm btn-icon" data-id={u.id} aria-label={u.removeLabel} onclick={remove}><c-onb-icon name="trash" size="sm"></c-onb-icon></button></td></tr></template>
+            </tbody></table></div>
+            <p lwc:else class="text-sm text-muted" style="padding:0 24px 20px">None declared.</p>
+        </c-onb-section>
+        <section class="review-block" data-focus-key="f-uboConfirmed" tabindex="-1"><div class="review-block__body"><div class={declCls}>
+            <label class="check"><input type="checkbox" checked={confirmed} disabled={readOnly} onchange={handleConfirm}><span>{declaration}</span></label>
+            <p lwc:if={declError} class="error-msg"><c-onb-icon name="alert"></c-onb-icon><span>Please confirm the beneficial ownership declaration.</span></p>
+        </div></div></section>
+    </template>
+    <c-onb-section lwc:else title="Beneficial owners">
+        <div class="alert alert--warning"><c-onb-icon name="alert-triangle"></c-onb-icon><div>Beneficial owners are calculated from the ownership structure. <a href="#" onclick={gotoShares}>Build the structure in “{sharesTitle}”</a> first.</div></div>
+    </c-onb-section>
+
+    <c-onb-record-form lwc:if={adding} title="Add UBO by other means" fields={fields} values={blank} save-label="Add UBO" onsave={handleAdd} onclose={closeAdd}></c-onb-record-form>
+</template>

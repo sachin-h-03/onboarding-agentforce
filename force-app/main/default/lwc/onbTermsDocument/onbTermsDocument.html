@@ -1,0 +1,20 @@
+<template>
+    <div class="review-block__head"><h3><c-onb-icon name="book-open"></c-onb-icon>Terms and conditions</h3>
+        <div class="row" style="gap:6px"><span class={progressCls} aria-live="polite"><span class="terms-progress__bar"><i style={barStyle}></i></span><span>{progressText}</span></span>
+            <button type="button" class="btn btn-ghost btn-sm" onclick={downloadTerms}><c-onb-icon name="download" size="sm"></c-onb-icon>Download</button></div></div>
+    <div class="review-block__body">
+        <div class="alert alert--warning terms-disclaimer"><c-onb-icon name="alert-triangle"></c-onb-icon><div><strong>Sample legal text.</strong> {disclaimer}</div></div>
+        <div class="terms-doc" tabindex="0" role="document" aria-label={terms.title} onscroll={handleScroll} lwc:ref="doc">
+            <div class="terms-doc__head"><div class="eyebrow">{meta}</div><h3>{terms.title}</h3><p>{terms.preamble}</p></div>
+            <template for:each={clauses} for:item="c">
+                <section key={c.key} class="terms-clause"><h4><span class="terms-num">{c.n}</span>{c.title}</h4>
+                    <template for:each={c.paras} for:item="p"><p key={p.key}><span class="terms-sub">{p.sub}</span>{p.text}</p></template>
+                    <ol lwc:if={c.hasItems} class="terms-items"><template for:each={c.items} for:item="it"><li key={it.key}>{it.text}</li></template></ol>
+                    <p lwc:if={c.tail} class="terms-tail">{c.tail}</p>
+                </section>
+            </template>
+            <p class="terms-end">— End of Terms and Conditions —</p>
+        </div>
+        <slot></slot>
+    </div>
+</template>

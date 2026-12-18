@@ -1,0 +1,15 @@
+<template>
+    <ol class="onb-bank-steps" ononbaction={handleInner}>
+        <li><div class="fw-medium">Transfer {total} to this account</div>
+            <dl class="onb-bank"><template for:each={bankRows} for:item="r"><div key={r.key} class="onb-bank__row"><dt>{r.label}</dt><dd class={r.cls}>{r.value}</dd>
+                <button type="button" class="btn btn-ghost btn-sm btn-icon" data-copy={r.value} aria-label={r.copyLabel} onclick={copy}><c-onb-icon name="copy" size="sm"></c-onb-icon></button></div></template></dl>
+            <div class="alert alert--warning" style="margin-top:12px"><c-onb-icon name="alert-triangle"></c-onb-icon><div>Use <strong class="mono">{payment.invoice}</strong> as the payment reference so we can match your transfer. Bank charges are paid by you.</div></div>
+            <button type="button" class="btn btn-secondary btn-sm" style="margin-top:12px" onclick={downloadDetails}><c-onb-icon name="download" size="sm"></c-onb-icon>Download bank details</button></li>
+        <li data-focus-key="bank-proof" tabindex="-1"><div class="fw-medium">Tell us about your transfer</div>
+            <form class="field-grid" style="margin-top:12px" novalidate onsubmit={prevent}>
+                <template for:each={fields} for:item="f"><c-onb-field key={f.key} field={f.field} values={vals} error={f.error} prefix="bt-"></c-onb-field></template>
+            </form>
+            <div style="margin-top:12px"><c-onb-document-upload doc={proofDoc} files={proof} invalid={showErrors}></c-onb-document-upload></div>
+            <button lwc:if={showSubmit} type="button" class="btn btn-primary" style="margin-top:16px" onclick={submit}><c-onb-icon name="send" size="sm"></c-onb-icon>Submit transfer details</button></li>
+    </ol>
+</template>

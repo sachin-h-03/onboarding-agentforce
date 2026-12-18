@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Business_Activity__c</fullName>
+    <label>Business Activity</label>
+    <deleteConstraint>Restrict</deleteConstraint>
+    <referenceTo>Business_Activity__c</referenceTo>
+    <relationshipLabel>Licensed Activities</relationshipLabel>
+    <relationshipName>Licensed_Activities</relationshipName>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>

@@ -1,0 +1,53 @@
+<template>
+    <!-- radio group / checkbox group -->
+    <template lwc:if={isGroup}>
+        <fieldset class={wrapClass} style="border:0;padding:0;margin:0" data-focus-key={focusKey} tabindex="-1">
+            <legend class="label" style="margin-bottom:6px">{field.label}<span lwc:if={field.required} class="req" aria-hidden="true"> *</span><span lwc:else class="opt"> (optional)</span></legend>
+            <div class="choice-grid">
+                <template for:each={choiceOptions} for:item="o">
+                    <label key={o.key} class={o.cls}>
+                        <input type={choiceType} name={groupName} value={o.v} checked={o.checked} disabled={field.readOnly} aria-invalid={ariaInvalid} onchange={handleChoice}>
+                        <span class="choice__mark"></span>
+                        <span lwc:if={isRadio}><span class="choice__title">{o.v}</span><span lwc:if={o.d} class="choice__desc" style="display:block">{o.d}</span></span>
+                        <span lwc:else class="choice__title">{o.v}</span>
+                    </label>
+                </template>
+            </div>
+            <p lwc:if={field.help} class="help" id={helpId}>{field.help}</p>
+            <p lwc:if={error} class="error-msg" id={errId}><c-onb-icon name="alert"></c-onb-icon><span>{error}</span></p>
+        </fieldset>
+    </template>
+
+    <!-- single checkbox -->
+    <template lwc:elseif={isCheckbox}>
+        <div class={wrapClass} data-focus-key={focusKey}>
+            <label class="check"><input type="checkbox" checked={checked} disabled={field.readOnly} aria-invalid={ariaInvalid} onchange={handleCheckbox}>
+                <span><span class="fw-medium">{field.label}</span><span lwc:if={field.text} class="help" style="display:block">{field.text}</span></span></label>
+            <p lwc:if={field.help} class="help">{field.help}</p>
+            <p lwc:if={error} class="error-msg"><c-onb-icon name="alert"></c-onb-icon><span>{error}</span></p>
+        </div>
+    </template>
+
+    <!-- inputs, select, textarea, phone -->
+    <template lwc:else>
+        <div class={wrapClass} data-focus-key={focusKey}>
+            <label class="label" for={ctlId}>{field.label}<span lwc:if={field.required} class="req" aria-hidden="true"> *</span><span lwc:elseif={showOptional} class="opt"> (optional)</span><span lwc:if={field.locked} class="field__lock" title={field.help}><c-onb-icon name="lock" size="sm"></c-onb-icon><span class="sr-only">Read-only</span></span></label>
+            <select lwc:if={isSelect} id={ctlId} class="select" disabled={selectDisabled} aria-invalid={ariaInvalid} aria-required={ariaRequired} aria-describedby={describedBy} onchange={handleInput}>
+                <option value="">{selectPlaceholder}</option>
+                <template for:each={selectOptions} for:item="o"><option key={o.key} value={o.v} selected={o.selected}>{o.v}</option></template>
+            </select>
+            <textarea lwc:elseif={isTextarea} id={ctlId} class="textarea" placeholder={field.placeholder} readonly={field.readOnly} aria-invalid={ariaInvalid} aria-required={ariaRequired} aria-describedby={describedBy} data-value={textValue} oninput={handleInput} onchange={handleChange}></textarea>
+            <div lwc:elseif={isPhone} class="input-group">
+                <label class="sr-only" for="dial">Country code</label>
+                <select id="dial" class="select" onchange={handleDial}>
+                    <template for:each={dialOptions} for:item="o"><option key={o.v} value={o.v} selected={o.selected}>{o.l}</option></template>
+                </select>
+                <input id={ctlId} class="input" type="tel" inputmode="numeric" value={textValue} placeholder="501234567" aria-invalid={ariaInvalid} aria-required={ariaRequired} aria-describedby={describedBy} oninput={handleInput} onchange={handleChange}>
+            </div>
+            <input lwc:else id={ctlId} class="input" type={inputType} value={textValue} placeholder={field.placeholder} dir={field.dir} min={minAttr} max={maxAttr}
+                readonly={field.readOnly} autocomplete={autocomplete} aria-invalid={ariaInvalid} aria-required={ariaRequired} aria-describedby={describedBy} oninput={handleInput} onchange={handleChange}>
+            <p lwc:if={field.help} class="help" id={helpId}>{field.help}</p>
+            <p lwc:if={error} class="error-msg" id={errId}><c-onb-icon name="alert"></c-onb-icon><span>{error}</span></p>
+        </div>
+    </template>
+</template>

@@ -1,0 +1,268 @@
+<template>
+    <div class="rc">
+        <div lwc:if={showSimBanner} class="rc-banner" role="note">
+            <c-onb-icon name="shield"></c-onb-icon>
+            <div class="grow"><strong>Internal view (simulated)</strong> · You are acting as an Authority case officer. The applicant never sees this screen.</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick={viewAsApplicant}><c-onb-icon name="user" size="sm"></c-onb-icon>Back to applicant view</button>
+        </div>
+        <div lwc:else class="rc-banner" role="note">
+            <c-onb-icon name="shield"></c-onb-icon>
+            <div class="grow"><strong>Authority review</strong> · Your decision is saved to this service request and the applicant sees it in the portal straight away.</div>
+        </div>
+
+        <div class="page-header">
+            <div>
+                <p class="eyebrow">Case review · {srNo}</p>
+                <h1>{applicant}</h1>
+                <p class="page-header__desc"><span class="badge badge--neutral rc-stage-pill">{stageLabel}</span> <span class={statusBadge}>{status}</span> <span lwc:if={submittedOn} class="text-muted">Submitted {submittedOn}</span></p>
+            </div>
+        </div>
+
+        <!-- Nothing the Authority can send back in this state -->
+        <div lwc:if={blocked} class="card rc-empty">
+            <c-onb-icon name="inbox"></c-onb-icon>
+            <h2>{blocked.title}</h2>
+            <p class="text-muted">{blocked.text}</p>
+            <button lwc:if={showBlockedBtn} type="button" class="btn btn-primary" onclick={putUnderReview} disabled={busy}><c-onb-icon name={blockedIcon} size="sm"></c-onb-icon>{blockedBtnLabel}</button>
+        </div>
+
+        <template lwc:else>
+            <div lwc:if={hasActiveCorrection} class="alert alert--warning" style="margin-bottom:16px"><c-onb-icon name="alert-triangle"></c-onb-icon>
+                <div>This application is already with the applicant ({activeCount} items to correct). Returning it again <strong>replaces</strong> that request and discards any corrections in progress.</div></div>
+
+            <div class="alert alert--info rc-stage-note"><c-onb-icon name="layers"></c-onb-icon><div><strong>{stageLabel}.</strong> {stageNote}</div></div>
+            <div class="rc-layout">
+                <!-- ============ Submitted application ============ -->
+                <div class="rc-main">
+                    <!-- what changed since the last round -->
+                    <div lwc:if={changeBanner} class="alert alert--success rc-changed-banner"><c-onb-icon name="repeat"></c-onb-icon>
+                        <div class="grow"><strong>{changeBanner.title}</strong><div class="text-sm">{changeBanner.text}</div></div>
+                        <button type="button" class="btn btn-secondary btn-sm" aria-pressed={changedOnly} onclick={toggleChangedOnly}>{changedOnlyLabel}</button>
+                    </div>
+
+                    <!-- correction log: every round sent back, what was asked and what changed -->
+                    <section lwc:if={hasLog} class="card rc-log" aria-label="Correction log">
+                        <div class="rc-log__head"><c-onb-icon name="clipboard" size="sm"></c-onb-icon><h2 class="rc-sec__title grow">Correction log</h2><span class="text-xs text-muted">Every round sent back to the applicant</span></div>
+                        <ul class="rc-log__rounds">
+                            <template for:each={log} for:item="r">
+                                <li key={r.key}>
+                                    <button type="button" class="rc-log__round" data-no={r.no} aria-expanded={r.expanded} onclick={toggleLog}>
+                                        <c-onb-icon name={r.icon} size="sm"></c-onb-icon>
+                                        <span class="grow"><span class="fw-medium">{r.label}</span><span class="text-xs text-muted rc-row__hint">{r.meta}</span></span>
+                                        <span class={r.badgeCls}>{r.badge}</span>
+                                    </button>
+                                    <ul lwc:if={r.open} class="rc-log__items">
+                                        <template for:each={r.items} for:item="it">
+                                            <li key={it.key}>
+                                                <div class="row-between"><span class="fw-medium text-sm">{it.title}</span><span lwc:if={it.outcome} class={it.outcomeCls}>{it.outcome}</span></div>
+                                                <p lwc:if={it.who} class="text-xs text-muted">Record: {it.who}</p>
+                                                <p class="rc-log__comment"><span class="text-muted">Officer:</span> {it.comment}</p>
+                                                <template for:each={it.changes} for:item="c">
+                                                    <div key={c.key} class="rc-diff"><span class="text-muted">{c.text}</span><span lwc:if={c.hasDiff}><del>{c.from}</del><c-onb-icon name="arrow-right" size="sm"></c-onb-icon><ins>{c.to}</ins></span></div>
+                                                </template>
+                                                <p lwc:if={it.note} class="rc-note"><c-onb-icon name="message" size="sm"></c-onb-icon><span><span class="text-muted">Applicant:</span> {it.note}</span></p>
+                                            </li>
+                                        </template>
+                                    </ul>
+                                </li>
+                            </template>
+                        </ul>
+                    </section>
+
+                    <div class="rc-toolbar">
+                        <p class="text-sm text-muted grow">Tick a whole section, or open it and tick a single record (one officer, one shareholder), single fields or documents. Every item needs a comment that tells the applicant what to fix.</p>
+                        <button type="button" class="btn btn-link btn-sm" onclick={expandAll}>Expand all</button>
+                        <button type="button" class="btn btn-link btn-sm" onclick={collapseAll}>Collapse all</button>
+                    </div>
+
+                    <template for:each={sections} for:item="sec">
+                        <section key={sec.key} class={sec.cls} data-sec={sec.key} tabindex="-1" aria-label={sec.title}>
+                            <header class="rc-sec__head">
+                                <button type="button" class="rc-sec__toggle" data-key={sec.key} aria-expanded={sec.open} aria-label={sec.toggleLabel} onclick={toggleSection}>
+                                    <c-onb-icon name={sec.toggleIcon} size="sm"></c-onb-icon>
+                                </button>
+                                <span class="rc-sec__num">{sec.num}</span>
+                                <div class="grow"><h2 class="rc-sec__title">{sec.title}</h2><p class="text-xs text-muted">{sec.desc}</p></div>
+                                <span lwc:if={sec.hasChanges} class={sec.changeBadgeCls}>{sec.changeBadge}</span>
+                                <span lwc:if={sec.hasCount} class="badge badge--warning">{sec.count}</span>
+                            </header>
+
+                            <div lwc:if={sec.open} class="rc-sec__body">
+                                <!-- whole section -->
+                                <div class={sec.whole.cls}>
+                                    <label class="check rc-row__check">
+                                        <input type="checkbox" data-id={sec.whole.id} checked={sec.whole.checked} aria-label={sec.whole.aria} onchange={handleCheck}>
+                                        <span><span class="fw-medium">{sec.whole.label}</span><span class="text-xs text-muted rc-row__hint">{sec.wholeHint}</span></span>
+                                    </label>
+                                    <template lwc:if={sec.whole.showComment}>
+                                        <div class={sec.whole.commentCls}>
+                                            <label class="label" for={sec.whole.commentId}>Comment for the applicant <span class="req">*</span></label>
+                                            <div class="rc-reasons"><template for:each={sec.whole.reasons} for:item="r"><button key={r.key} type="button" class="chip rc-chip" data-id={r.id} data-reason={r.text} onclick={handleReason}>+ {r.text}</button></template></div>
+                                            <textarea id={sec.whole.commentId} class="textarea" rows="2" data-id={sec.whole.id} data-comment={sec.whole.id} data-value={sec.whole.comment} oninput={handleComment} placeholder="What needs to change in this section?"></textarea>
+                                            <p lwc:if={sec.whole.error} class="error-msg"><c-onb-icon name="alert"></c-onb-icon><span>Add a comment for the applicant.</span></p>
+                                        </div>
+                                    </template>
+                                </div>
+
+                                <div lwc:if={sec.hasChangeList} class="rc-changes">
+                                    <p class="rc-changes__title"><c-onb-icon name="repeat" size="sm"></c-onb-icon>{sec.changeBadge}</p>
+                                    <template for:each={sec.changeList} for:item="c">
+                                        <div key={c.key} class="rc-diff"><span class="text-muted">{c.text}</span><span lwc:if={c.hasDiff}><del>{c.from}</del><c-onb-icon name="arrow-right" size="sm"></c-onb-icon><ins>{c.to}</ins></span></div>
+                                    </template>
+                                </div>
+                                <template for:each={sec.notes} for:item="n">
+                                    <p key={n.key} class="rc-note"><c-onb-icon name="message" size="sm"></c-onb-icon><span><span class="text-muted">Applicant’s note on “{n.title}”:</span> {n.text}</span></p>
+                                </template>
+                                <p lwc:if={sec.summary} class="rc-summary"><c-onb-icon name="info" size="sm"></c-onb-icon>{sec.summary}</p>
+
+                                <template lwc:if={sec.hasRows}>
+                                    <p class="rc-sub">{sec.rowsLabel}</p>
+                                    <ul class="rc-rows">
+                                        <template for:each={sec.rows} for:item="r">
+                                            <li key={r.key} class={r.cls}>
+                                                <label class="check rc-row__check">
+                                                    <input type="checkbox" data-id={r.id} checked={r.on} disabled={r.disabled} aria-label={r.aria} onchange={handleCheck}>
+                                                    <span class="rc-row__kv">
+                                                        <span class="rc-row__label">{r.label}<span lwc:if={r.optional} class="opt"> (optional)</span></span>
+                                                        <span class="rc-row__value">
+                                                            <c-onb-icon lwc:if={r.isDoc} name="file" size="sm"></c-onb-icon>
+                                                            <span lwc:if={r.missing} class="text-muted">{r.value}</span><span lwc:else>{r.value}</span>
+                                                        </span>
+                                                        <span lwc:if={r.changed} class="rc-row__chg"><span class={r.changedCls}>{r.changedText}</span><span lwc:if={r.was} class="rc-was">{r.was}</span></span>
+                                                    </span>
+                                                </label>
+                                                <template lwc:if={r.showComment}>
+                                                    <div class={r.commentCls}>
+                                                        <label class="label" for={r.commentId}>Comment for the applicant <span class="req">*</span></label>
+                                                        <div class="rc-reasons"><template for:each={r.reasons} for:item="x"><button key={x.key} type="button" class="chip rc-chip" data-id={x.id} data-reason={x.text} onclick={handleReason}>+ {x.text}</button></template></div>
+                                                        <textarea id={r.commentId} class="textarea" rows="2" data-id={r.id} data-comment={r.id} data-value={r.comment} oninput={handleComment} placeholder="What is wrong, and what should the applicant do?"></textarea>
+                                                        <p lwc:if={r.error} class="error-msg"><c-onb-icon name="alert"></c-onb-icon><span>Add a comment for the applicant.</span></p>
+                                                    </div>
+                                                </template>
+                                            </li>
+                                        </template>
+                                    </ul>
+                                </template>
+
+                                <!-- records: one officer / shareholder / beneficial owner at a time -->
+                                <p lwc:if={sec.uboNote} class="rc-summary"><c-onb-icon name="info" size="sm"></c-onb-icon>{sec.uboNote}</p>
+                                <template lwc:if={sec.hasRecords}>
+                                    <p class="rc-sub">{sec.recordsLabel}</p>
+                                    <ul class="rc-recs">
+                                        <template for:each={sec.records} for:item="rc">
+                                            <li key={rc.key} class={rc.cls}>
+                                                <div class="rc-rec__head">
+                                                    <button type="button" class="rc-sec__toggle" data-rec={rc.id} aria-expanded={rc.expanded} aria-label="Show the fields and documents of this record" onclick={toggleRec}><c-onb-icon name={rc.toggleIcon} size="sm"></c-onb-icon></button>
+                                                    <span class="rc-rec__icon"><c-onb-icon name={rc.icon} size="sm"></c-onb-icon></span>
+                                                    <span class="grow"><span class="fw-medium">{rc.name}</span><span class="text-xs text-muted rc-row__hint">{rc.kind}</span></span>
+                                                    <span lwc:if={rc.changedText} class="badge badge--success">{rc.changedText}</span>
+                                                    <span lwc:if={rc.hasCount} class="badge badge--warning">{rc.count}</span>
+                                                </div>
+                                                <div class={rc.whole.cls}>
+                                                    <label class="check rc-row__check">
+                                                        <input type="checkbox" data-id={rc.whole.id} checked={rc.whole.on} disabled={rc.whole.disabled} aria-label={rc.whole.aria} onchange={handleCheck}>
+                                                        <span><span class="fw-medium">Return the whole record</span><span class="text-xs text-muted rc-row__hint">Opens every detail and document of {rc.name}.</span></span>
+                                                    </label>
+                                                    <template lwc:if={rc.whole.showComment}>
+                                                        <div class={rc.whole.commentCls}>
+                                                            <label class="label" for={rc.whole.commentId}>Comment for the applicant <span class="req">*</span></label>
+                                                            <div class="rc-reasons"><template for:each={rc.whole.reasons} for:item="x"><button key={x.key} type="button" class="chip rc-chip" data-id={x.id} data-reason={x.text} onclick={handleReason}>+ {x.text}</button></template></div>
+                                                            <textarea id={rc.whole.commentId} class="textarea" rows="2" data-id={rc.whole.id} data-comment={rc.whole.id} data-value={rc.whole.comment} oninput={handleComment} placeholder="What needs to change for this person?"></textarea>
+                                                            <p lwc:if={rc.whole.error} class="error-msg"><c-onb-icon name="alert"></c-onb-icon><span>Add a comment for the applicant.</span></p>
+                                                        </div>
+                                                    </template>
+                                                </div>
+                                                <ul lwc:if={rc.open} class="rc-rows rc-rows--rec">
+                                                    <template for:each={rc.rows} for:item="r">
+                                                        <li key={r.key} class={r.cls}>
+                                                            <label class="check rc-row__check">
+                                                                <input type="checkbox" data-id={r.id} checked={r.on} disabled={r.disabled} aria-label={r.aria} onchange={handleCheck}>
+                                                                <span class="rc-row__kv">
+                                                                    <span class="rc-row__label">{r.label}</span>
+                                                                    <span class="rc-row__value"><c-onb-icon lwc:if={r.isDoc} name="file" size="sm"></c-onb-icon><span lwc:if={r.missing} class="text-muted">{r.value}</span><span lwc:else>{r.value}</span></span>
+                                                                    <span lwc:if={r.changed} class="rc-row__chg"><span class={r.changedCls}>{r.changedText}</span><span lwc:if={r.was} class="rc-was">{r.was}</span></span>
+                                                                </span>
+                                                            </label>
+                                                            <template lwc:if={r.showComment}>
+                                                                <div class={r.commentCls}>
+                                                                    <label class="label" for={r.commentId}>Comment for the applicant <span class="req">*</span></label>
+                                                                    <div class="rc-reasons"><template for:each={r.reasons} for:item="x"><button key={x.key} type="button" class="chip rc-chip" data-id={x.id} data-reason={x.text} onclick={handleReason}>+ {x.text}</button></template></div>
+                                                                    <textarea id={r.commentId} class="textarea" rows="2" data-id={r.id} data-comment={r.id} data-value={r.comment} oninput={handleComment} placeholder="What is wrong, and what should the applicant do?"></textarea>
+                                                                    <p lwc:if={r.error} class="error-msg"><c-onb-icon name="alert"></c-onb-icon><span>Add a comment for the applicant.</span></p>
+                                                                </div>
+                                                            </template>
+                                                        </li>
+                                                    </template>
+                                                </ul>
+                                            </li>
+                                        </template>
+                                    </ul>
+                                </template>
+                            </div>
+                        </section>
+                    </template>
+                </div>
+
+                <!-- ============ Correction request ============ -->
+                <aside class="rc-side" aria-label="Decision">
+                    <div lwc:if={canApprove} class="segmented rc-tabs" role="group" aria-label="Decision">
+                        <button type="button" aria-pressed={returnPressed} onclick={showReturn}><c-onb-icon name="flag" size="sm"></c-onb-icon>Return items</button>
+                        <button type="button" aria-pressed={approvePressed} onclick={showApprove}><c-onb-icon name="check-circle" size="sm"></c-onb-icon>Approve {stageInfo.short}</button>
+                    </div>
+                    <div lwc:if={isApprove} class="card rc-panel rc-approve">
+                        <div class="rc-panel__head"><h2>{approveTitle}</h2><p class="text-sm text-muted">{approveIntro}</p></div>
+                        <fieldset lwc:if={needsName} class="rc-approve__group"><legend class="label">Name to approve &amp; reserve <span class="req">*</span></legend>
+                            <template for:each={nameOptions} for:item="n">
+                                <label key={n.key} class="rc-name-opt" for={n.id}><input id={n.id} type="radio" name="rc-name" value={n.key} checked={n.checked} onchange={handleName}>
+                                    <span class="grow"><span class="text-xs text-muted">{n.label}</span><span class="fw-medium" style="display:block">{n.en}</span><span class="text-sm text-muted" dir="rtl" style="display:block">{n.ar}</span></span></label>
+                            </template>
+                        </fieldset>
+                        <fieldset class="rc-approve__group"><legend class="label">Verifications <span class="req">*</span></legend>
+                            <template for:each={checkList} for:item="c">
+                                <label key={c.key} class="check rc-check" for={c.id}><input id={c.id} type="checkbox" data-key={c.key} checked={c.checked} onchange={handleCheckItem}><span>{c.label}</span></label>
+                            </template>
+                        </fieldset>
+                        <div lwc:if={approveErrors} class="alert alert--danger" role="alert"><c-onb-icon name="alert"></c-onb-icon><ul class="rc-errs"><template for:each={approveErrorList} for:item="x"><li key={x.key}>{x.text}</li></template></ul></div>
+                        <div class="rc-panel__actions"><button type="button" class="btn btn-primary" onclick={approve} disabled={busy}><c-onb-icon name="check-circle" size="sm"></c-onb-icon>{approveLabel}</button></div>
+                        <p class="text-xs text-muted">Demo only - stands in for the Authority’s back-office decision.</p>
+                    </div>
+                    <div lwc:else class="card rc-panel">
+                        <div class="rc-panel__head">
+                            <h2>Return for correction · {stageInfo.short}</h2>
+                            <p lwc:if={hasPicked} class="text-sm text-muted">{countText}</p>
+                            <p lwc:else class="text-sm text-muted">Nothing selected yet.</p>
+                        </div>
+
+                        <ul lwc:if={hasPicked} class="rc-picks">
+                            <template for:each={pickedList} for:item="p">
+                                <li key={p.key}><button type="button" class={p.cls} data-step={p.step} onclick={gotoPick}>
+                                    <c-onb-icon name={p.icon} size="sm"></c-onb-icon>
+                                    <span class="grow"><span class="rc-pick__title">{p.title}</span>
+                                        <span class="rc-pick__meta">{p.kindLabel}<template lwc:if={p.where}> · {p.where}</template></span>
+                                        <span class="rc-pick__note">{p.note}</span></span>
+                                </button></li>
+                            </template>
+                        </ul>
+
+                        <div class="rc-panel__form">
+                            <div class="field"><label class="label" for="rc-team">Returned by</label>
+                                <select id="rc-team" class="select" onchange={handleTeam}><template for:each={teamOptions} for:item="o"><option key={o.value} value={o.value} selected={o.selected}>{o.label}</option></template></select></div>
+                            <div class="field"><label class="label" for="rc-due">Applicant must resubmit within</label>
+                                <select id="rc-due" class="select" onchange={handleDue}><template for:each={dueOptions} for:item="o"><option key={o.value} value={o.value} selected={o.selected}>{o.label}</option></template></select></div>
+                            <div class="field"><label class="label" for="rc-sum">Message to the applicant</label>
+                                <textarea id="rc-sum" class="textarea" rows="3" data-value={summary} oninput={handleSummary}></textarea></div>
+                        </div>
+
+                        <div lwc:if={showErrors} class="alert alert--danger" role="alert"><c-onb-icon name="alert"></c-onb-icon><div>{errorText}</div></div>
+
+                        <div class="rc-panel__actions">
+                            <button type="button" class="btn btn-primary" onclick={submit} disabled={busy}><c-onb-icon name="flag" size="sm"></c-onb-icon>{returnLabel}</button>
+                            <button lwc:if={hasPicked} type="button" class="btn btn-ghost btn-sm" onclick={clearAll}>Clear selection</button>
+                        </div>
+                        <p class="text-xs text-muted">Only the items you choose are opened for the applicant - a section, a record, a field or a document. Everything else stays read-only as submitted.</p>
+                    </div>
+                </aside>
+            </div>
+        </template>
+    </div>
+</template>

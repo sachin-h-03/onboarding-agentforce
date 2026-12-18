@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Adds__c</fullName>
+    <description>Set-up questions: what the answer adds to the application. One entry per line.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>Adds</label>
+    <length>32768</length>
+    <type>LongTextArea</type>
+    <visibleLines>4</visibleLines>
+</CustomField>

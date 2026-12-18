@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Role_Rules_Json__c</fullName>
+    <description>Array of [role, minimum count, label].</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>Role Rules (JSON)</label>
+    <length>32768</length>
+    <visibleLines>3</visibleLines>
+    <type>LongTextArea</type>
+</CustomField>

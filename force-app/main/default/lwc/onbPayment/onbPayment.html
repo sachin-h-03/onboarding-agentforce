@@ -1,0 +1,87 @@
+<template>
+    <div>
+        <!-- ================= page ================= -->
+        <template lwc:if={isPage}>
+            <template lwc:if={view.done}>
+                <c-onb-page-header crumbs={crumbs} title={view.pageTitle} desc={view.pageDesc}></c-onb-page-header>
+                <div class="confirm"><div class="card"><div class="confirm__hero"><div class={view.checkCls}><c-onb-icon name={view.icon}></c-onb-icon></div>
+                    <h2 style="font-size:var(--fs-xl)">{view.title}</h2><p class="text-muted" style="margin-top:8px;max-width:560px;margin-inline:auto">{view.text}</p></div></div>
+                    <div class="row wrap" style="justify-content:center;margin-top:24px">
+                        <button type="button" class="btn btn-primary" data-view="home" onclick={nav}>Back to my application<c-onb-icon name="arrow-right" size="sm"></c-onb-icon></button>
+                        <button lwc:if={view.receipt} type="button" class="btn btn-secondary" onclick={downloadReceipt}><c-onb-icon name="download" size="sm"></c-onb-icon>Download receipt</button>
+                        <button lwc:if={view.showApp} type="button" class="btn btn-secondary" data-view="application" onclick={nav}><c-onb-icon name="eye" size="sm"></c-onb-icon>View submitted application</button>
+                    </div></div>
+                <section lwc:if={view.transfer} class="card" style="margin-top:24px"><div class="card__header"><h2>Your transfer</h2></div><div class="card__body">
+                    <dl class="kv kv-3"><template for:each={transferRows} for:item="r"><div key={r.key}><dt>{r.label}</dt><dd class={r.cls}>{r.value}</dd></div></template></dl>
+                    <div lwc:if={mismatch} class="alert alert--warning" style="margin-top:16px"><c-onb-icon name="alert-triangle"></c-onb-icon><div>The amount you entered differs from the invoice total by {mismatch}. If it was a typo, <a href="#" onclick={ask}>tell the Registration team</a>.</div></div>
+                </div></section>
+            </template>
+            <template lwc:else>
+                <c-onb-page-header crumbs={crumbs} title="Pay additional charges" rich-desc="true">
+                    <span slot="desc">Invoice <span class="mono">{p.invoice}</span> · raised {raisedOn} · pay by <strong>{dueBy}</strong></span>
+                </c-onb-page-header>
+                <div class="onb-grid onb-grid--pay">
+                    <div class="stack-lg">
+                        <div lwc:if={failed} class="alert alert--danger" role="alert"><c-onb-icon name="alert"></c-onb-icon><div><div class="alert__title">The payment didn’t go through</div>Your card wasn’t charged. Try again, use another card, or pay by bank transfer.</div></div>
+                        <section class="card"><div class="card__header"><h2>Why you’re paying</h2></div><div class="card__body"><p>{p.reason}</p><c-onb-charge-lines payment={p} spaced="true"></c-onb-charge-lines></div></section>
+                        <section class="card"><div class="card__header"><h2>How would you like to pay?</h2></div><div class="card__body">
+                            <div class="choice-grid onb-methods" role="radiogroup" aria-label="Payment method">
+                                <template for:each={methods} for:item="m"><label key={m.v} class={m.cls}><input type="radio" name="pay-method" value={m.v} checked={m.checked} onchange={setMethod}><span class="choice__mark"></span>
+                                    <span class="onb-method__icon"><c-onb-icon name={m.icon}></c-onb-icon></span><span><span class="choice__title">{m.title}</span><span class="choice__desc" style="display:block">{m.desc}</span></span></label></template>
+                            </div>
+                            <div style="margin-top:20px" data-focus-key="pay-body">
+                                <div lwc:if={isCard} class="onb-cardpay"><p class="text-sm">You’ll go to the secure payment gateway to pay <strong>{total}</strong>, then come straight back here. Your application continues automatically once the payment is confirmed.</p>
+                                    <button type="button" class={payBtnCls} onclick={payCard}><c-onb-icon name="lock" size="sm"></c-onb-icon>Pay {total} securely</button>
+                                    <p class="text-xs text-muted" style="margin-top:10px"><c-onb-icon name="shield" size="sm"></c-onb-icon> Card details are entered on the gateway’s page, never on this portal.</p></div>
+                                <template lwc:else>
+                                    <c-onb-bank-transfer lwc:ref="bankPage" payment={p} show-submit="true" onsubmittransfer={handleTransfer}></c-onb-bank-transfer>
+                                </template>
+                            </div>
+                        </div></section>
+                    </div>
+                    <aside class="onb-paysum"><section class="card"><div class="card__body"><div class="text-sm text-muted">Total due</div><div class="onb-paysum__total">{total}</div>
+                        <dl class="onb-paysum__meta"><div><dt>Invoice</dt><dd class="mono">{p.invoice}</dd></div><div><dt>Application</dt><dd class="mono">{app.srNo}</dd></div><div><dt>Pay by</dt><dd>{dueBy}</dd></div></dl>
+                        <button lwc:if={isCard} type="button" class={payBlockCls} onclick={payCard}><c-onb-icon name="lock" size="sm"></c-onb-icon>Pay {total}</button>
+                        <button lwc:else type="button" class="btn btn-primary btn-block" onclick={scrollProof}><c-onb-icon name="upload" size="sm"></c-onb-icon>Upload transfer receipt</button>
+                        <button type="button" class="btn btn-ghost btn-block btn-sm" style="margin-top:8px" onclick={downloadInvoice}><c-onb-icon name="download" size="sm"></c-onb-icon>Download invoice</button>
+                        <button type="button" class="btn btn-ghost btn-block btn-sm" style="margin-top:4px" data-view="application" onclick={nav}><c-onb-icon name="eye" size="sm"></c-onb-icon>View submitted application</button>
+                        <p class="text-xs text-muted" style="margin-top:12px">Questions about a charge? <a href="#" onclick={ask}>Ask the Registration team</a>.</p></div></section></aside>
+                </div>
+            </template>
+        </template>
+
+        <!-- ================= pop-up (pay from the home screen) ================= -->
+        <c-onb-modal lwc:if={showPayModal} title={modalTitle} subtitle={modalSubtitle} size="lg" actions={modalActions} onclose={close} onmodalaction={modalPrimary}>
+            <div lwc:if={failed} class="alert alert--danger" role="alert" style="margin-bottom:16px"><c-onb-icon name="alert"></c-onb-icon><div><div class="alert__title">The payment didn’t go through</div>Your card wasn’t charged. Try again, use another card, or pay by bank transfer.</div></div>
+            <dl class="onb-totals" style="margin:0 0 16px"><template lwc:if={hasVat}><div><dt>Subtotal</dt><dd>{totals.net}</dd></div><div><dt>{vatLabel}</dt><dd>{totals.vat}</dd></div></template><div class="is-total"><dt>Total due</dt><dd>{total}</dd></div></dl>
+            <div class="choice-grid onb-methods" role="radiogroup" aria-label="Payment method">
+                <template for:each={methods} for:item="m"><label key={m.v} class={m.cls}><input type="radio" name="pay-method-m" value={m.v} checked={m.checked} onchange={setMethod}><span class="choice__mark"></span>
+                    <span class="onb-method__icon"><c-onb-icon name={m.icon}></c-onb-icon></span><span><span class="choice__title">{m.title}</span><span class="choice__desc" style="display:block">{m.desc}</span></span></label></template>
+            </div>
+            <div style="margin-top:20px">
+                <div lwc:if={isCard} class="onb-cardpay"><p class="text-sm">You’ll go to the secure payment gateway to pay <strong>{total}</strong>, then come straight back here. Your application continues automatically once the payment is confirmed.</p>
+                    <p class="text-xs text-muted" style="margin-top:10px"><c-onb-icon name="shield" size="sm"></c-onb-icon> Card details are entered on the gateway’s page, never on this portal.</p></div>
+                <template lwc:else><c-onb-bank-transfer lwc:ref="bankModal" payment={p} onsubmittransfer={handleTransfer}></c-onb-bank-transfer></template>
+            </div>
+        </c-onb-modal>
+
+        <!-- simulated gateway -->
+        <c-onb-modal lwc:if={gateway} title="Payment gateway" subtitle="Simulation - in production the gateway’s hosted page opens here." actions={gatewayActions} onclose={closeGateway} onmodalaction={gatewayResult} persistent="true">
+            <div class="onb-gw"><div class="onb-gw__amount">{total}</div><div class="text-sm text-muted">Creative Media Authority · {p.invoice}</div>
+                <p class="text-sm" style="margin-top:16px">No card details are collected in this demonstration. Choose the gateway result to continue.</p></div>
+        </c-onb-modal>
+
+        <!-- payment received (pop-up flow) -->
+        <c-onb-modal lwc:if={receivedModal} title="Payment received" size="sm" actions={receivedActions} onclose={finish} onmodalaction={downloadReceipt}>
+            <div class="onb-gw"><div class="confirm__check" style="margin:0 auto 12px"><c-onb-icon name="check"></c-onb-icon></div><div class="onb-gw__amount">{total}</div>
+                <p class="text-sm text-muted" style="margin-top:8px">Receipt <span class="mono">{receipt}</span> has been emailed to {email} (simulated). Your application is back under review - nothing else to do.</p></div>
+        </c-onb-modal>
+
+        <!-- verification status (read-only) -->
+        <c-onb-modal lwc:if={isStatus} title="Payment under verification" subtitle={statusSubtitle} size="lg" onclose={close}>
+            <p class="text-sm text-muted">Bank transfers usually take 1–2 working days to reach us. Once matched, your application continues automatically and we’ll email you.</p>
+            <dl class="kv kv-3" style="margin-top:16px"><template for:each={transferRows} for:item="r"><div key={r.key}><dt>{r.label}</dt><dd class={r.cls}>{r.value}</dd></div></template></dl>
+            <div lwc:if={mismatch} class="alert alert--warning" style="margin-top:16px"><c-onb-icon name="alert-triangle"></c-onb-icon><div>The amount you entered differs from the invoice total by {mismatch}.</div></div>
+        </c-onb-modal>
+    </div>
+</template>

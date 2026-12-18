@@ -1,0 +1,4 @@
+:host { display: block; }
+.onb-request-view { padding: 16px; border-radius: 4px; }
+.onb-request-view__loading { position: relative; min-height: 160px; }
+.onb-request-view__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }

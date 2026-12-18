@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Journey_Version__c</fullName>
+    <description>Version of the journey in Journey_Snapshot__c (a hash of its content). Blank until the first submission.</description>
+    <externalId>false</externalId>
+    <label>Journey Version</label>
+    <length>32</length>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

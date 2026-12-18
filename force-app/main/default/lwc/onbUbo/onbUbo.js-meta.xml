@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>62.0</apiVersion>
+    <isExposed>false</isExposed>
+    <description>Ultimate beneficial owners: calculated UBOs, ownership chain, UBO by other means, declaration.</description>
+</LightningComponentBundle>

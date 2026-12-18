@@ -1,0 +1,27 @@
+<template>
+    <c-onb-section lwc:if={editable} title="Application checklist" desc={checklistDesc}>
+        <span slot="action" class={checklistBadgeCls}>{checklistBadge}</span>
+        <c-onb-readiness tally={tally} rows={rows}></c-onb-readiness>
+    </c-onb-section>
+    <template for:each={blocks} for:item="b">
+        <section key={b.key} class="review-block">
+            <div class="review-block__head"><h3><span class="review-block__num" style={b.numStyle}><c-onb-icon lwc:if={b.ok} name="check" size="sm"></c-onb-icon><template lwc:else>!</template></span>{b.title}</h3>
+                <button lwc:if={editable} type="button" class="btn btn-secondary btn-sm" data-index={b.index} onclick={handleEdit}><c-onb-icon name="edit" size="sm"></c-onb-icon>Edit</button></div>
+            <div class="review-block__body">
+                <div lwc:if={b.warning} class="alert alert--warning" style="margin-bottom:16px"><c-onb-icon name="alert-triangle"></c-onb-icon><div>This section is incomplete. {b.warning}</div></div>
+                <c-onb-step-summary step={b.step} values={values} shares={shares} ubo={ubo} generated-count={generatedCount}></c-onb-step-summary>
+            </div>
+        </section>
+    </template>
+    <section class="review-block" data-focus-key="f-termsAccepted" tabindex="-1">
+        <c-onb-terms-document>
+            <div class={termsCls} style="margin-top:16px"><label class="check"><input type="checkbox" checked={values.termsAccepted} disabled={readOnly} data-name="termsAccepted" onchange={handleCheck}>
+                <span>I have read, understood and agree to be bound by the <strong>{termsTitle}</strong> ({termsVersion}).</span></label>
+                <p lwc:if={termsError} class="error-msg"><c-onb-icon name="alert"></c-onb-icon><span>Please read and accept the Terms and Conditions.</span></p></div>
+        </c-onb-terms-document>
+    </section>
+    <section class="review-block" data-focus-key="f-declaration" tabindex="-1"><div class="review-block__head"><h3>Declaration</h3></div><div class="review-block__body">
+        <div class={declCls}><label class="check"><input type="checkbox" checked={values.declaration} disabled={readOnly} data-name="declaration" onchange={handleCheck}><span>{declarationText}</span></label>
+            <p lwc:if={declError} class="error-msg"><c-onb-icon name="alert"></c-onb-icon><span>Please confirm the declaration to continue.</span></p></div>
+    </div></section>
+</template>

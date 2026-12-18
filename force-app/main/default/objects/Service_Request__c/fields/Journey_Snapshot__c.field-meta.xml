@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Journey_Snapshot__c</fullName>
+    <description>The journey (steps, fields, options, documents, fees) the application was submitted with, as JSON. Set once, at the first submission (OnbJourneyService.snapshot): the Authority reviews, and the applicant corrects, what the applicant saw. Blank: the current journey from custom metadata applies.</description>
+    <label>Journey Snapshot</label>
+    <length>131072</length>
+    <visibleLines>5</visibleLines>
+    <trackTrending>false</trackTrending>
+    <type>LongTextArea</type>
+</CustomField>

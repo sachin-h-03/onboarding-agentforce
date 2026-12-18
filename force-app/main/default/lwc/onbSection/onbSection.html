@@ -1,0 +1,9 @@
+<template>
+    <section class={cls} data-focus-key={focusKey} tabindex={tabindex}>
+        <div class="sr-section__head">
+            <div><h3>{title}</h3><p lwc:if={showDesc}>{desc}<slot name="desc"></slot></p></div>
+            <slot name="action"></slot>
+        </div>
+        <div class={bodyCls}><slot></slot></div>
+    </section>
+</template>

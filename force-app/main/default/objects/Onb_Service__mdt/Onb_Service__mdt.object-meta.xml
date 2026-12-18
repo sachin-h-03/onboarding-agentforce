@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>The service a journey belongs to: header shown to applicants, step numbering, document defaults, pricing settings, name approval and the Document Notarization sub-service. One record per service.</description>
+    <label>Onboarding Service</label>
+    <pluralLabel>Onboarding Services</pluralLabel>
+    <visibility>Public</visibility>
+</CustomObject>

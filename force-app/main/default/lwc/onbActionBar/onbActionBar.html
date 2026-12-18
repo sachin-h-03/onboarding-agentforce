@@ -1,0 +1,16 @@
+<template>
+    <div lwc:if={vm.hold} class="sr-hold" role="status"><c-onb-icon name={vm.hold.icon} size="sm"></c-onb-icon><span class="grow">{vm.hold.text}</span>
+        <a href="#" onclick={viewHold}>{vm.hold.link}</a></div>
+    <div class="sr-actions">
+        <button lwc:if={vm.showBack} type="button" class="btn btn-secondary" onclick={back}><c-onb-icon name="arrow-left" size="sm"></c-onb-icon>Back</button>
+        <span class="sr-actions__status" aria-live="polite"><c-onb-icon name={vm.statusIcon} size="sm"></c-onb-icon>{vm.statusText}
+            <template lwc:if={vm.extraText}><span class="sr-actions__sep" aria-hidden="true">·</span><span>{vm.extraText}</span></template>
+            <template lwc:if={vm.checklistText}><span class="sr-actions__sep" aria-hidden="true">·</span><button type="button" class="btn btn-link btn-sm" style="padding:0" onclick={checklist}>{vm.checklistText}</button></template>
+        </span>
+        <div class="sr-actions__right">
+            <button lwc:if={vm.showSave} type="button" class="btn btn-ghost" onclick={save}><c-onb-icon name="save" size="sm"></c-onb-icon>{vm.saveLabel}</button>
+            <button type="button" class={primaryCls} title={vm.primaryTitle} aria-busy={busy} disabled={vm.primaryDisabled} onclick={primary}>
+                <c-onb-icon lwc:if={vm.primaryIcon} name={vm.primaryIcon} size="sm"></c-onb-icon>{vm.primaryLabel}<c-onb-icon lwc:if={vm.primaryAfter} name="arrow-right" size="sm"></c-onb-icon></button>
+        </div>
+    </div>
+</template>

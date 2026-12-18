@@ -1,0 +1,68 @@
+{
+  "appPageId" : "30715769-ea96-4273-86cd-f71ba241769e",
+  "componentName" : "siteforce:sldsOneColLayout",
+  "dataProviders" : [ ],
+  "id" : "bfd6845f-b139-4e8b-af81-6f4eeef929fa",
+  "label" : "Home",
+  "regions" : [ {
+    "id" : "7eca1098-8896-4d33-afae-5e586bd0debc",
+    "regionName" : "header",
+    "type" : "region"
+  }, {
+    "components" : [ {
+      "componentAttributes" : {
+        "businessPortalUrl" : "",
+        "defaultScenario" : "draft",
+        "hideHeader" : false,
+        "hideScenarioSwitcher" : false
+      },
+      "componentName" : "c:customerOnboardingPortal",
+      "id" : "7a4351b3-a719-43fd-995d-1fa526db4537",
+      "renderPriority" : "NEUTRAL",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "8e444a8d-40cf-4bc3-9009-0b4437764f4e",
+    "regionName" : "content",
+    "type" : "region"
+  }, {
+    "components" : [ {
+      "componentAttributes" : {
+        "clientVersion" : "WebV1",
+        "codeSettingsFile" : "",
+        "deploymentName" : "Onboarding_Concierge",
+        "hideChatButtonOnLoad" : "Default",
+        "isExpSiteAuthMode" : true,
+        "mobileDeploymentName" : "",
+        "scrtUrl" : "https://orgfarm-c499e71897-dev-ed.develop.my.salesforce-scrt.com",
+        "siteEndpoint" : "https://orgfarm-c499e71897-dev-ed.develop.my.site.com/ESWOnboardingCon1797499841092"
+      },
+      "componentName" : "experience_messaging:embeddedMessaging",
+      "id" : "185d5f0b-9b19-490e-ab59-64623ca0c434",
+      "renderPriority" : "NEUTRAL",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "5d232154-388d-43b2-a639-358ead3a69af",
+    "regionName" : "footer",
+    "type" : "region"
+  }, {
+    "components" : [ {
+      "componentAttributes" : {
+        "customHeadTags" : "",
+        "description" : "",
+        "title" : "Home"
+      },
+      "componentName" : "forceCommunity:seoAssistant",
+      "id" : "a14bf86a-2e67-48e2-8835-56cb358f621a",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "746115f7-438b-4f77-9154-4b5ebc84c596",
+    "regionName" : "sfdcHiddenRegion",
+    "type" : "region"
+  } ],
+  "themeLayoutType" : "Inner",
+  "type" : "view",
+  "viewType" : "home"
+}

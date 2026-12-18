@@ -1,0 +1,51 @@
+<template>
+    <div class={wrapClass} data-focus-key="f-activities" tabindex="-1">
+        <div class="act">
+            <div class="act__picker">
+                <div class="act__toolbar">
+                    <div class="input-icon"><c-onb-icon name="search" size="sm"></c-onb-icon><label class="sr-only" for="act-q">Search activities</label>
+                        <input id="act-q" class="input" type="search" placeholder="Search by activity name or description" value={q} oninput={handleSearch}></div>
+                    <div class="act__cats" role="group" aria-label="Filter by category">
+                        <template for:each={cats} for:item="c"><button key={c.key} type="button" class="act__cat" aria-pressed={c.pressed} data-cat={c.value} onclick={handleCat}>{c.label} <span class="act__cat-count">{c.count}</span></button></template>
+                    </div>
+                </div>
+                <div class="act__count" aria-live="polite">{filteredCount} activities</div>
+                <ul class="act__list" aria-label="Available activities">
+                    <template lwc:if={hasResults}>
+                        <template for:each={list} for:item="a">
+                            <li key={a.key} class={a.cls}>
+                                <div class="act-item__main"><div class="act-item__title">{a.name}</div>
+                                    <div class="act-item__meta"><span class="badge badge--plain badge--neutral">{a.category}</span><span lwc:if={a.sample} class="stepper__assumed" title="Illustrative activity - not from the live activity list">Sample</span></div>
+                                    <p class={a.descCls}>{a.desc}</p>
+                                    <button lwc:if={a.long} type="button" class="btn btn-link btn-sm" aria-expanded={a.expanded} data-name={a.name} onclick={handleMore}>{a.moreLabel}</button></div>
+                                <button type="button" class="btn btn-secondary btn-sm act-item__btn" aria-pressed={a.pressed} aria-label={a.aria} data-name={a.name} onclick={handleToggle}>
+                                    <c-onb-icon name={a.btnIcon} size="sm"></c-onb-icon>{a.btnLabel}</button>
+                            </li>
+                        </template>
+                    </template>
+                    <li lwc:else class="act__empty"><div class="empty"><div class="empty__icon"><c-onb-icon name="search" size="lg"></c-onb-icon></div><div class="empty__title">No activities found</div><div class="text-sm">Try another keyword or category.</div></div></li>
+                </ul>
+            </div>
+            <div class="act__selected" aria-live="polite">
+                <div class="act__sel-head"><div><div class="fw-medium">Selected activities</div><div class="text-xs text-muted">{selCount} selected<template lwc:if={hasSelected}> · main activity <template lwc:if={mainChosen}>chosen</template><strong lwc:else class="text-red">not chosen</strong></template></div></div></div>
+                <template lwc:if={hasSelected}>
+                    <p class="act__hint"><c-onb-icon name="info" size="sm"></c-onb-icon><span>Select <strong>one main activity</strong> (mandatory).</span></p>
+                    <table class="table table--compact act__table">
+                        <thead><tr><th scope="col" style="width:64px">Main</th><th scope="col">Activity</th><th scope="col" class="actions"><span class="sr-only">Remove</span></th></tr></thead>
+                        <tbody>
+                            <template for:each={selectedRows} for:item="r">
+                                <tr key={r.key} class={r.cls}>
+                                    <td class="act__main-cell"><label class="act__radio" title="Set as main activity"><input type="radio" name="mainActivity" value={r.name} checked={r.isMain} aria-label={r.mainAria} onchange={handleMain}><span class="choice__mark"></span></label></td>
+                                    <td><div class="cell-title">{r.name}<template lwc:if={r.isMain}> <span class="badge badge--success badge--plain" style="margin-inline-start:4px">Main</span></template></div><div class="cell-sub">{r.category}</div></td>
+                                    <td class="actions"><button type="button" class="btn btn-danger-ghost btn-sm btn-icon" aria-label={r.removeAria} data-name={r.name} onclick={handleRemove}><c-onb-icon name="trash" size="sm"></c-onb-icon></button></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </template>
+                <div lwc:else class="act__sel-empty"><c-onb-icon name="layers" size="lg"></c-onb-icon><div class="fw-medium" style="margin-top:8px">No activities added yet</div><div class="text-sm text-muted">Use <strong>Add</strong> in the list to build your activity list.</div></div>
+            </div>
+        </div>
+        <p lwc:if={error} class="error-msg"><c-onb-icon name="alert"></c-onb-icon><span>{error}</span></p>
+    </div>
+</template>

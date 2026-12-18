@@ -1,0 +1,50 @@
+<template>
+    <c-onb-section title="Important instructions">
+        <div class="stack-sm"><div class="fw-medium">Mandatory roles</div>
+            <p class="text-sm text-muted">You must appoint: {rulesText}. One person can hold several roles.</p>
+            <div class="sr-checklist" aria-label="Mandatory role checklist" style="margin-top:12px">
+                <template for:each={checks} for:item="c"><span key={c.key} class={c.cls}><c-onb-icon name={c.icon}></c-onb-icon>{c.label}</span></template>
+            </div>
+        </div>
+        <hr class="divider dashed">
+        <div class="stack-sm"><div class="fw-medium">General Manager residency</div><p class="text-sm text-muted">{residencyText}</p></div>
+    </c-onb-section>
+
+    <c-onb-section title={listTitle} desc={listDesc} flush="true">
+        <button lwc:if={showAddTop} slot="action" type="button" class="btn btn-secondary btn-sm" onclick={handleAdd}><c-onb-icon name="plus" size="sm"></c-onb-icon>Add officer</button>
+        <div lwc:if={gmAlert} class="alert alert--warning" style="margin:0 24px 16px"><c-onb-icon name="alert-triangle"></c-onb-icon>
+            <div><div class="alert__title">Residency sponsorship will be required</div>{gmAlert} is a non-GCC national appointed as General Manager. Residency must be sponsored within 30 days of licence issuance.</div></div>
+        <div lwc:if={hasOfficers} class="officer-grid">
+            <template for:each={cards} for:item="o">
+                <article key={o.id} class={o.cls}>
+                    <header class="officer-card__head"><span class="officer-card__avatar" aria-hidden="true">{o.initials}</span>
+                        <div class="officer-card__who"><h4 class="officer-card__name">{o.name}</h4><div class="officer-card__nat"><c-onb-icon name="globe" size="sm"></c-onb-icon>{o.nationality}</div></div>
+                        <div class="officer-card__acts">
+                            <template lwc:if={readOnly}><button type="button" class="btn btn-ghost btn-sm btn-icon" data-id={o.id} aria-label={o.viewLabel} onclick={handleView}><c-onb-icon name="eye" size="sm"></c-onb-icon></button></template>
+                            <template lwc:else>
+                                <button type="button" class="btn btn-ghost btn-sm btn-icon" data-id={o.id} aria-label={o.editLabel} title="Edit" onclick={handleEdit}><c-onb-icon name="edit" size="sm"></c-onb-icon></button>
+                                <button type="button" class="btn btn-danger-ghost btn-sm btn-icon" data-id={o.id} aria-label={o.removeLabel} title="Remove" onclick={handleRemove}><c-onb-icon name="trash" size="sm"></c-onb-icon></button>
+                            </template>
+                        </div></header>
+                    <ul class="officer-card__roles" aria-label="Roles"><template for:each={o.roles} for:item="r"><li key={r.key} class={r.cls}>{r.label}</li></template></ul>
+                    <dl class="officer-card__facts">
+                        <div class="is-wide"><dt>Email</dt><dd>{o.email}</dd></div>
+                        <div><dt>Mobile</dt><dd class="mono">{o.mobile}</dd></div>
+                        <div><dt>Passport no.</dt><dd class="mono">{o.passport}</dd></div>
+                    </dl>
+                </article>
+            </template>
+        </div>
+        <div lwc:else class="empty"><div class="empty__icon"><c-onb-icon name="users" size="lg"></c-onb-icon></div><div class="empty__title">No officers added yet</div>
+            <div class="text-sm">Add each person who will hold a role in the company.</div>
+            <div lwc:if={editable} style="margin-top:16px"><button type="button" class="btn btn-primary" onclick={handleAdd}><c-onb-icon name="plus" size="sm"></c-onb-icon>Add officer</button></div></div>
+    </c-onb-section>
+
+    <c-onb-record-form lwc:if={form} title={form.title} fields={fields} values={form.values} save-label={form.saveLabel} onsave={handleSave} onclose={closeAll}></c-onb-record-form>
+    <c-onb-modal lwc:if={confirmRemove} title={confirmRemove.title} size="sm" actions={removeActions} onclose={closeAll} onmodalaction={doRemove}>
+        <p class="text-muted">They will be removed from all roles in this application.</p>
+    </c-onb-modal>
+    <c-onb-modal lwc:if={viewing} title={viewing.name} onclose={closeAll}>
+        <dl class="kv"><template for:each={viewing.pairs} for:item="p"><div key={p.key}><dt>{p.label}</dt><dd>{p.value}</dd></div></template></dl>
+    </c-onb-modal>
+</template>

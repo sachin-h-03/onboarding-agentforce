@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Portal_Opened_At__c</fullName>
+    <description>When the applicant last opened this application in the portal. The Entity Concierge saves to the application opened most recently, so the agent and the portal work on the same record.</description>
+    <label>Portal Opened At</label>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>DateTime</type>
+</CustomField>

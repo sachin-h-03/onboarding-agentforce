@@ -1,0 +1,188 @@
+<template>
+    <c-onb-page-header title={welcome} rich-desc="true">
+        <span slot="desc">{company} · {serviceTitle} · <a href="#" class="mono sr-link" data-act="nav" data-view="application" onclick={handleAct} title="Open the application">{app.srNo}</a></span>
+    </c-onb-page-header>
+
+    <!-- Licence issued: onboarding is over (prototype hands over to the business portal) -->
+    <div lwc:if={isIssued} class="confirm onb-handover" style="margin-bottom:24px">
+        <div class="card"><div class="confirm__hero">
+            <div class="confirm__check"><c-onb-icon name="check"></c-onb-icon></div>
+            <div class="eyebrow">Licence issued</div>
+            <h2 style="font-size:var(--fs-2xl);margin-top:6px">Your company is registered</h2>
+            <p class="text-muted" style="margin-top:8px;max-width:560px;margin-inline:auto">Onboarding is complete. Your licence and certificates are ready below.<template lwc:if={businessPortalUrl}> Your Business Portal is now open with full access - licence, documents, people, payments and every company service.</template></p>
+            <a lwc:if={businessPortalUrl} class="btn btn-primary btn-lg" href={businessPortalUrl} style="margin-top:12px">Go to my dashboard<c-onb-icon name="arrow-right" size="sm"></c-onb-icon></a>
+        </div></div>
+    </div>
+
+    <!-- Status hero: what's happening + the one thing to do -->
+    <section class={hero.cls} aria-labelledby="onb-hero-title">
+        <span class="onb-hero__icon"><c-onb-icon name={hero.icon}></c-onb-icon></span>
+        <div class="grow">
+            <div class="onb-hero__status"><c-onb-badge status={app.status} stage={app.stage}></c-onb-badge></div>
+            <h2 id="onb-hero-title">{hero.title}</h2>
+            <p>{hero.text}</p>
+            <div lwc:if={hero.hasMeta} class="onb-hero__meta">
+                <template for:each={hero.meta} for:item="m">
+                    <span key={m.key}>{m.pre}<strong lwc:if={m.strong}>{m.value}</strong><span lwc:elseif={m.mono} class="mono">{m.value}</span><template lwc:else>{m.value}</template></span>
+                </template>
+            </div>
+        </div>
+        <div lwc:if={hero.hasCta} class="onb-hero__cta">
+            <template for:each={hero.cta} for:item="b">
+                <button key={b.key} type="button" class={b.cls} data-act={b.act} data-view={b.view} data-name={b.name} onclick={handleAct}><c-onb-icon lwc:if={b.icon} name={b.icon} size="sm"></c-onb-icon>{b.label}<c-onb-icon lwc:if={b.after} name={b.after} size="sm"></c-onb-icon></button>
+            </template>
+        </div>
+    </section>
+
+    <!-- Journey tracker -->
+    <ol class="onb-track" aria-label="Application progress">
+        <template for:each={stages} for:item="s">
+            <li key={s.key} class={s.cls} aria-current={s.current}>
+                <span class="onb-track__dot"><c-onb-icon lwc:if={s.done} name="check" size="sm"></c-onb-icon><template lwc:else>{s.mark}</template></span>
+                <span class="onb-track__label"><span lwc:if={s.stage} class="onb-track__stage">{s.stage}</span>{s.label}<small lwc:if={s.note}>{s.note}</small></span>
+            </li>
+        </template>
+    </ol>
+
+    <div class="onb-grid">
+        <div class="stack-lg">
+            <!-- Returned for correction: what to correct -->
+            <section lwc:if={isCorrection} class="card">
+                <div class="card__header"><div><h2 class="card__title">{fixesTitle}</h2><p class="text-sm text-muted" style="margin-top:2px">{fixesSub}</p></div>
+                    <button type="button" class="btn btn-primary btn-sm" data-act="nav" data-view="application" onclick={handleAct}>{corrCta}<c-onb-icon name="arrow-right" size="sm"></c-onb-icon></button></div>
+                <div class="card__body"><ol class="onb-fixes">
+                    <template for:each={fixes} for:item="g">
+                        <li key={g.key} class="onb-fix">
+                            <div class="onb-fix__screen"><c-onb-icon name={g.icon} size="sm"></c-onb-icon>{g.title}</div>
+                            <ul><template for:each={g.items} for:item="it"><li key={it.id}><div class="fw-medium">{it.title}</div><p lwc:if={it.who} class="text-xs text-muted">Record: {it.who}</p><p class="text-sm text-muted">{it.comment}</p></li></template></ul>
+                        </li>
+                    </template>
+                </ol></div>
+            </section>
+
+            <!-- Returned for payment / verification: charges -->
+            <section lwc:elseif={hasPayment} class="card">
+                <div class="card__header"><div><h2 class="card__title">Payment details</h2><p class="text-sm text-muted" style="margin-top:2px">Invoice {app.payment.invoice} · select a line to see why it’s charged</p></div>
+                    <button lwc:if={payDue} type="button" class="btn btn-primary btn-sm" data-act="pay" onclick={handleAct}>Pay now<c-onb-icon name="arrow-right" size="sm"></c-onb-icon></button>
+                    <c-onb-badge lwc:else status="Payment under verification" stage={app.stage}></c-onb-badge></div>
+                <div class="card__body"><c-onb-charge-lines payment={app.payment}></c-onb-charge-lines></div>
+            </section>
+
+            <!-- Licence issued: documents -->
+            <section lwc:elseif={isIssued} class="card">
+                <div class="card__header"><div><h2 class="card__title">Your documents</h2><p class="text-sm text-muted" style="margin-top:2px">Issued {issuedOn}</p></div></div>
+                <div class="card__body"><ul class="onb-docs">
+                    <template for:each={licenceDocs} for:item="d">
+                        <li key={d.key}><c-onb-icon name="file-check" size="sm"></c-onb-icon><span class="grow">{d.name}</span>
+                            <button type="button" class="btn btn-ghost btn-sm" data-act="download" data-name={d.name} onclick={handleAct}><c-onb-icon name="download" size="sm"></c-onb-icon>Download</button></li>
+                    </template>
+                </ul></div>
+            </section>
+
+            <!-- Draft: the applicant's own path -->
+            <section lwc:elseif={isDraft} class="card">
+                <div class="card__header"><div><h2 class="card__title">Your application</h2><p class="text-sm text-muted" style="margin-top:2px">{pathSub}</p></div>
+                    <button type="button" class="btn btn-primary btn-sm" data-act="nav" data-view="application" onclick={handleAct}>Continue<c-onb-icon name="arrow-right" size="sm"></c-onb-icon></button></div>
+                <div class="card__body"><ol class="onb-steps">
+                    <template for:each={pathList} for:item="s">
+                        <li key={s.key}><span class="onb-steps__n">{s.n}</span><span class="grow"><span class="fw-medium">{s.title}</span><span class="text-sm text-muted" style="display:block">{s.desc}</span></span></li>
+                    </template>
+                </ol>
+                <div class="onb-stage2-teaser"><c-onb-icon name="lock" size="sm"></c-onb-icon>
+                    <div><div class="fw-medium">{stage2Info.label}</div><p class="text-sm text-muted">{stage2Info.desc}</p></div></div></div>
+            </section>
+
+            <!-- Stage 2 open: the document steps -->
+            <section lwc:elseif={isStage2Open} class="card">
+                <div class="card__header"><div><h2 class="card__title">{stage2Info.label}</h2><p class="text-sm text-muted" style="margin-top:2px">No fee · submit when every document is uploaded</p></div>
+                    <button type="button" class="btn btn-primary btn-sm" data-act="nav" data-view="application" onclick={handleAct}>Open<c-onb-icon name="arrow-right" size="sm"></c-onb-icon></button></div>
+                <div class="card__body"><ol class="onb-steps">
+                    <template for:each={stage2List} for:item="s">
+                        <li key={s.key}><span class="onb-steps__n"><c-onb-icon name="file-text" size="sm"></c-onb-icon></span><span class="grow"><span class="fw-medium">{s.title}</span><span class="text-sm text-muted" style="display:block">{s.desc}</span></span></li>
+                    </template>
+                </ol></div>
+            </section>
+
+            <!-- Under review: what happens next -->
+            <section lwc:else class="card">
+                <div class="card__header"><div><h2 class="card__title">What happens next</h2><p class="text-sm text-muted" style="margin-top:2px">{nextSub}</p></div>
+                    <button type="button" class="btn btn-secondary btn-sm" data-act="nav" data-view="application" onclick={handleAct}><c-onb-icon name="eye" size="sm"></c-onb-icon>View application</button></div>
+                <div class="card__body"><ol class="onb-next">
+                    <template for:each={whatNext} for:item="n">
+                        <li key={n.key} class={n.cls}>
+                            <div class="onb-next__marker" aria-hidden="true"><c-onb-icon name={n.icon}></c-onb-icon></div>
+                            <div class="onb-next__body"><span class="onb-next__tag"><span class="sr-only">{n.sr}</span>{n.tag}</span>
+                                <div class="onb-next__title">{n.title}</div><p class="onb-next__text">{n.text}</p></div>
+                        </li>
+                    </template>
+                </ol></div>
+            </section>
+
+            <!-- History: every step of the application, corrections expandable to what was asked and what changed -->
+            <section class="card onb-history">
+                <div class="card__header"><div><h2 class="card__title">History</h2><p class="text-sm text-muted" style="margin-top:2px">Latest first · open a correction to see what was asked and what changed</p></div></div>
+                <div class="card__body">
+                    <ol lwc:if={hasHistory} class="onb-timeline onb-timeline--scroll" tabindex="0" aria-label="History">
+                        <template for:each={history} for:item="h">
+                            <li key={h.key} class={h.cls}><span class="onb-timeline__icon"><c-onb-icon name={h.icon} size="sm"></c-onb-icon></span>
+                                <div class="grow"><div class="fw-medium">{h.title}</div><div class="text-xs text-muted">{h.meta}</div><p lwc:if={h.text} class="text-sm" style="margin-top:2px">{h.text}</p>
+                                    <template lwc:if={h.detail}>
+                                        <button type="button" class="btn btn-link btn-sm onb-hist__toggle" data-key={h.key} aria-expanded={h.expanded} aria-controls={h.detailId} onclick={toggleHist}><c-onb-icon name={h.toggleIcon} size="sm"></c-onb-icon>{h.toggleLabel}</button>
+                                        <div lwc:if={h.open} id={h.detailId} class="onb-hist__items" role="list">
+                                            <template for:each={h.detail} for:item="d">
+                                                <div key={d.key} class="onb-hist__item" role="listitem">
+                                                    <div class="onb-hist__item-head">
+                                                        <div class="grow"><div class="fw-medium text-sm">{d.title}</div><div lwc:if={d.where} class="text-xs text-muted">{d.where}</div></div>
+                                                        <span lwc:if={d.outcome} class={d.outcomeCls}>{d.outcome}</span>
+                                                    </div>
+                                                    <p lwc:if={d.comment} class="onb-hist__comment"><span class="text-muted">Authority:</span> {d.comment}</p>
+                                                    <template for:each={d.changes} for:item="c">
+                                                        <div key={c.key} class="onb-hist__diff"><span class="text-muted">{c.who}{c.label}</span>
+                                                            <span lwc:if={c.hasDiff}><del>{c.from}</del><c-onb-icon name="arrow-right" size="sm"></c-onb-icon><ins>{c.to}</ins></span></div>
+                                                    </template>
+                                                    <p lwc:if={d.note} class="onb-hist__note"><c-onb-icon name="message" size="sm"></c-onb-icon><span><span class="text-muted">Your note:</span> {d.note}</span></p>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </template>
+                                </div></li>
+                        </template>
+                    </ol>
+                    <p lwc:else class="text-sm text-muted">Nothing yet - your history starts when you submit.</p>
+                </div>
+            </section>
+
+            <!-- Draft: link to the service details page -->
+            <div lwc:if={isDraft} class="onb-slot">
+                <a class="card card--link onb-about" href="#" data-act="nav" data-view="service" onclick={handleAct}>
+                    <div class="card__body row" style="gap:16px;align-items:center">
+                        <span class="service-card__icon"><c-onb-icon name="book-open"></c-onb-icon></span>
+                        <div class="grow"><div class="fw-medium">Service details &amp; guidelines</div>
+                            <p class="text-sm text-muted" style="margin-top:2px">How it works, documents you’ll need, {guideCount} groups of guidelines and the terms and conditions.</p></div>
+                        <c-onb-icon name="arrow-right"></c-onb-icon>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <aside class="stack-lg">
+            <section lwc:if={hasLinked} class="card">
+                <div class="card__header"><div><h2 class="card__title">Name &amp; linked requests</h2><p class="text-sm text-muted" style="margin-top:2px">Your reserved name and requests raised from your application</p></div></div>
+                <div class="card__body"><ul class="onb-linked">
+                    <template for:each={linked} for:item="l">
+                        <li key={l.key}><a href="#" class="onb-linked__go" data-key={l.key} aria-label={l.aria} onclick={goLinked}>
+                            <span class="onb-timeline__icon"><c-onb-icon name={l.icon} size="sm"></c-onb-icon></span>
+                            <span class="grow"><span class="row-between"><span class="fw-medium">{l.title}</span><c-onb-badge status={l.status}></c-onb-badge></span>
+                                <span lwc:if={l.ref} class="text-xs mono sr-link" style="display:block">{l.ref}</span><span class="text-sm" style="display:block;margin-top:2px;color:var(--text)">{l.sub}</span></span>
+                            <c-onb-icon name="chevron-right" size="sm"></c-onb-icon></a></li>
+                    </template>
+                </ul></div>
+            </section>
+            <section class="card onb-help"><div class="card__body"><div class="row" style="gap:12px;align-items:flex-start">
+                <span class="avatar">{support.initials}</span>
+                <div class="grow"><div class="fw-medium">{support.team}</div><p class="text-sm text-muted" style="margin-top:2px">Questions about your application? {support.replyTime}</p>
+                    <button type="button" class="btn btn-secondary btn-sm" data-act="ask" onclick={handleAct} style="margin-top:10px"><c-onb-icon name="message" size="sm"></c-onb-icon>Ask a question</button></div>
+            </div></div></section>
+        </aside>
+    </div>
+</template>

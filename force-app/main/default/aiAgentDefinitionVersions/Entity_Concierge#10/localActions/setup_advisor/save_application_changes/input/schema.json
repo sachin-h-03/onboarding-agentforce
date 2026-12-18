@@ -1,0 +1,70 @@
+{
+  "required" : [ ],
+  "unevaluatedProperties" : false,
+  "properties" : {
+    "activities" : {
+      "title" : "Activities",
+      "description" : "The complete activity list, comma separated, when the applicant gives their whole list; empty otherwise",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    },
+    "addActivities" : {
+      "title" : "Add Activities",
+      "description" : "Activities to add, comma separated",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    },
+    "applicationId" : {
+      "title" : "Application Id",
+      "description" : "Optional; leave empty and the action finds the current application",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    },
+    "changesJson" : {
+      "title" : "Changes Json",
+      "description" : "JSON object of field name to value, e.g. {\"name1En\": \"Falcon Trading\"}; set-up answers use entity, holders, facility, regulated with their codes; empty when only activities change",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    },
+    "confirmed" : {
+      "title" : "Confirmed",
+      "description" : "True when the applicant confirmed these values",
+      "lightning:type" : "lightning__booleanType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    },
+    "contactId" : {
+      "title" : "Contact Id",
+      "description" : "Verified contact id",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    },
+    "mainActivity" : {
+      "title" : "Main Activity",
+      "description" : "Main activity, when named",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    },
+    "removeActivities" : {
+      "title" : "Remove Activities",
+      "description" : "Activities to remove, comma separated",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    },
+    "sessionId" : {
+      "title" : "Session Id",
+      "description" : "Session id for the audit log",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}

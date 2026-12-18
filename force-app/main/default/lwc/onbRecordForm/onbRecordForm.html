@@ -1,0 +1,9 @@
+<template>
+    <c-onb-modal title={title} size="lg" actions={actions} onclose={handleClose} onmodalaction={handleSave}>
+        <form class="field-grid" novalidate onsubmit={preventSubmit} ononbaction={handleValue}>
+            <template for:each={items} for:item="it">
+                <c-onb-field key={it.key} field={it.field} values={vals} error={it.error} prefix="m-"></c-onb-field>
+            </template>
+        </form>
+    </c-onb-modal>
+</template>

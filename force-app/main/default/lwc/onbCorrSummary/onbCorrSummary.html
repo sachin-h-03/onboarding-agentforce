@@ -1,0 +1,27 @@
+<template>
+    <section class={cardCls} aria-label="Corrections summary">
+        <details class="cx-summary" open={vm.open} ontoggle={toggle}>
+            <summary class="cx-summary__head">
+                <span class="cx-summary__label">Corrections</span>
+                <span class="cx-chip is-pending" lwc:if={vm.pending}>{vm.pendingText}</span>
+                <span class="cx-chip is-done">{vm.doneText}</span>
+                <span class="cx-summary__chev" aria-hidden="true"><c-onb-icon name="chevron-down" size="sm"></c-onb-icon></span>
+            </summary>
+            <div class="cx-panel__progress">
+                <div class="cx-panel__title">{vm.title}</div>
+                <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax={total} aria-valuenow={vm.done} aria-label="Items corrected"><div class="progress__bar" style={barStyle}></div></div>
+            </div>
+            <ul class="cx-list">
+                <template for:each={vm.items} for:item="c">
+                    <li key={c.key}><button type="button" class={c.cls} data-index={c.index} data-target={c.target} aria-label={c.aria} onclick={gotoItem}>
+                        <span class="cx-item__icon"><c-onb-icon name={c.icon} size="sm"></c-onb-icon></span>
+                        <span class="cx-item__text"><span class="cx-item__title">{c.title}</span>
+                            <span class="cx-item__how">{c.how}</span>
+                            <span class="cx-item__meta">{c.where}</span></span>
+                        <span class="cx-item__go" aria-hidden="true"><c-onb-icon name="chevron-right" size="sm"></c-onb-icon></span>
+                    </button></li>
+                </template>
+            </ul>
+        </details>
+    </section>
+</template>

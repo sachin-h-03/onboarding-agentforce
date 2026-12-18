@@ -1,0 +1,29 @@
+<template>
+    <div class="sr-step-head">
+        <div class="sr-step-head__eyebrow"><span class="eyebrow">{vm.eyebrow}</span>
+            <span lwc:if={vm.assumed} class="badge badge--info badge--plain" title="Not visible in the original portal screenshots">Proposed stage</span>
+            <span lwc:if={vm.badge} class={vm.badge.cls}>{vm.badge.text}</span></div>
+        <h2 data-focus-key="step-title" tabindex="-1">{vm.title}</h2>
+        <p>{vm.intro}</p>
+    </div>
+    <c-onb-correction-panel lwc:if={vm.hasCorr} items={vm.corrItems}></c-onb-correction-panel>
+    <div lwc:if={vm.reviewFlag} class="alert alert--warning drv-review" data-focus-key="drv-review" tabindex="-1"><c-onb-icon name="flag"></c-onb-icon>
+        <div class="grow"><div class="alert__title">Check this step - your set-up changed</div>{vm.reviewFlag}</div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick={clearReview}><c-onb-icon name="check" size="sm"></c-onb-icon>I’ve checked this step</button></div>
+    <details lwc:if={vm.guide} class="guide-inline" open={vm.guide.open} ontoggle={handleGuideToggle}>
+        <summary><span class="guide-inline__icon"><c-onb-icon name={vm.guide.icon} size="sm"></c-onb-icon></span><span class="grow"><strong>Guidelines for this step</strong><span class="guide-inline__sub">{vm.guide.sub}</span></span>
+            <span class="guide-inline__toggle"><c-onb-icon name="chevron-down" size="sm"></c-onb-icon></span></summary>
+        <ul class="req-list guide-inline__list"><template for:each={vm.guide.items} for:item="x"><li key={x.key}><c-onb-icon name="check-circle"></c-onb-icon><span>{x.text}</span></li></template></ul>
+        <button type="button" class="btn btn-link btn-sm guide-inline__all" data-guide={vm.guide.key} onclick={openGuidelines}><c-onb-icon name="book-open" size="sm"></c-onb-icon>{vm.guide.allLabel}</button>
+    </details>
+    <template for:each={vm.banners} for:item="b">
+        <div key={b.key} class={b.cls}><c-onb-icon name={b.icon}></c-onb-icon><div><div class="alert__title">{b.title}</div>{b.text}<a lwc:if={b.linkLabel} href="#" data-act={b.linkAct} onclick={handleLink}>{b.linkLabel}</a>{b.after}</div></div>
+    </template>
+    <div lwc:if={vm.errors} class="alert alert--danger" data-focus-key="sr-error-summary" role="alert" tabindex="-1" style="margin-bottom:16px"><c-onb-icon name="alert"></c-onb-icon>
+        <div><div class="alert__title">{vm.errors.title}</div>
+            <ul style="margin:4px 0 0;padding-inline-start:18px">
+                <template for:each={vm.errors.messages} for:item="m">
+                    <li key={m.key}><a lwc:if={m.target} href="#" data-target={m.target} onclick={handleFocus}>{m.text}</a><a lwc:elseif={m.hasGoto} href="#" data-goto={m.goto} onclick={handleGoto}>{m.text}</a><template lwc:else>{m.text}</template></li>
+                </template>
+            </ul></div></div>
+</template>

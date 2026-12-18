@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata">
+    <actionOverrides>
+        <actionName>View</actionName>
+        <comment>Authority review page: return items for correction or approve each stage.</comment>
+        <content>Service_Request_Review</content>
+        <formFactor>Large</formFactor>
+        <skipRecordTypeSelect>false</skipRecordTypeSelect>
+        <type>Flexipage</type>
+        <pageOrSobjectType>Service_Request__c</pageOrSobjectType>
+    </actionOverrides>
+    <brand>
+        <headerColor>#0B5CAB</headerColor>
+        <shouldOverrideOrgTheme>false</shouldOverrideOrgTheme>
+    </brand>
+    <description>Back-office console for onboarding admins: service requests, review, payments, reference data and Agentforce agent logs.</description>
+    <formFactors>Large</formFactors>
+    <isNavAutoTempTabsDisabled>false</isNavAutoTempTabsDisabled>
+    <isNavPersonalizationDisabled>false</isNavPersonalizationDisabled>
+    <isNavTabPersistenceDisabled>false</isNavTabPersistenceDisabled>
+    <isOmniPinnedViewEnabled>false</isOmniPinnedViewEnabled>
+    <label>Onboarding Admin</label>
+    <navType>Standard</navType>
+    <tabs>standard-home</tabs>
+    <tabs>Service_Request__c</tabs>
+    <tabs>Review_Round__c</tabs>
+    <tabs>Review_Item__c</tabs>
+    <tabs>Application_History__c</tabs>
+    <tabs>Consistency_Finding__c</tabs>
+    <tabs>Proposed_Name__c</tabs>
+    <tabs>Entity_Party__c</tabs>
+    <tabs>Application_Document__c</tabs>
+    <tabs>Licensed_Activity__c</tabs>
+    <tabs>Payment__c</tabs>
+    <tabs>Business_Activity__c</tabs>
+    <tabs>Agent_Action_Audit__c</tabs>
+    <tabs>standard-MessagingSession</tabs>
+    <tabs>standard-Account</tabs>
+    <tabs>standard-Contact</tabs>
+    <tabs>standard-report</tabs>
+    <tabs>standard-Dashboard</tabs>
+    <uiType>Lightning</uiType>
+</CustomApplication>

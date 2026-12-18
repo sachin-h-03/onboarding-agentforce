@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Options_Json__c</fullName>
+    <description>No longer used: options are Onb_Option__mdt records. Kept until it is removed with a destructive change.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>Options (JSON)</label>
+    <length>32768</length>
+    <visibleLines>6</visibleLines>
+    <type>LongTextArea</type>
+</CustomField>

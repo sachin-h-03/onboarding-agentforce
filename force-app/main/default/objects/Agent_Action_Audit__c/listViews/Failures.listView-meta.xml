@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Failures</fullName>
+    <columns>NAME</columns>
+    <columns>CREATED_DATE</columns>
+    <columns>Action__c</columns>
+    <columns>Outcome__c</columns>
+    <columns>Service_Request__c</columns>
+    <columns>Session_Id__c</columns>
+    <columns>Message__c</columns>
+    <filterScope>Everything</filterScope>
+    <filters>
+        <field>Outcome__c</field>
+        <operation>notEqual</operation>
+        <value>Success</value>
+    </filters>
+    <label>Failed / Rejected Actions</label>
+</ListView>

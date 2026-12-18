@@ -1,0 +1,11 @@
+<template>
+    <div class="onb-app onb-officer-review" ononbaction={handleAction} ononbtoast={handleToast}>
+        <div lwc:if={loading} class="onb-officer-review__loading"><lightning-spinner alternative-text="Loading the application" size="medium"></lightning-spinner></div>
+        <div lwc:elseif={error} class="alert alert--danger" role="alert">
+            <c-onb-icon name="alert-triangle"></c-onb-icon>
+            <div class="grow"><div class="alert__title">The review could not be opened</div>{error}</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick={reload}>Try again</button>
+        </div>
+        <c-onb-review-console lwc:elseif={showConsole} app={app} app-data={appData} definition={definition} backend={isBackend} busy={busy}></c-onb-review-console>
+    </div>
+</template>

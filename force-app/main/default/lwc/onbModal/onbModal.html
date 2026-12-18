@@ -1,0 +1,21 @@
+<template>
+    <div class={backdropClass} onmousedown={handleBackdrop} onkeydown={handleKey}>
+        <div class={modalClass} role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <div class="modal__header">
+                <div>
+                    <h2 id="modal-title">{title}</h2>
+                    <p lwc:if={subtitle} class="text-sm text-muted" style="margin-top:4px">{subtitle}</p>
+                </div>
+                <button type="button" class="icon-btn" aria-label="Close dialog" onclick={handleClose} data-close><c-onb-icon name="x"></c-onb-icon></button>
+            </div>
+            <div class="modal__body"><slot></slot></div>
+            <div lwc:if={hasActions} class="modal__footer">
+                <template for:each={actionList} for:item="a">
+                    <button key={a.key} type="button" class={a.cls} data-key={a.key} disabled={a.disabled} aria-busy={a.busy} onclick={handleAction}>
+                        <c-onb-icon lwc:if={a.icon} name={a.icon} size="sm"></c-onb-icon>{a.label}
+                    </button>
+                </template>
+            </div>
+        </div>
+    </div>
+</template>

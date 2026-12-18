@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>62.0</apiVersion>
+    <isExposed>false</isExposed>
+    <description>Document Generation step: generate the pack after name approval, upload signed and notarised copies, optional Document Notarization sub-service.</description>
+</LightningComponentBundle>

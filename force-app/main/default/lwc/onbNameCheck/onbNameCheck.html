@@ -1,0 +1,15 @@
+<template>
+    <div class={vm.cls} data-focus-key={vm.focusKey} tabindex="-1">
+        <div class="nc__main"><span class={vm.badgeCls}>{vm.badge}</span>
+            <span class="nc__msg" aria-live="polite">{vm.message}<span lwc:if={vm.isAvailable} dir="rtl" lang="ar">{vm.arabic}</span><template lwc:if={vm.isAvailable}> can be reserved.</template></span></div>
+        <div lwc:if={vm.locked} class="nc__actions"><span class="text-xs text-muted"><c-onb-icon name="lock" size="sm"></c-onb-icon> Locked - see the name approval status below</span></div>
+        <div lwc:else class="nc__actions">
+            <span lwc:if={vm.arNote} class="text-xs text-muted">{vm.arNote}</span>
+            <button type="button" class="btn btn-ghost btn-sm" disabled={vm.translitDisabled} onclick={handleTranslit}><c-onb-icon name="repeat" size="sm"></c-onb-icon>Transliterate</button>
+            <button type="button" class={checkCls} disabled={vm.checkDisabled} onclick={handleCheck}><c-onb-icon name="search" size="sm"></c-onb-icon>Check availability</button>
+        </div>
+        <div lwc:if={vm.showSuggestions} class="nc__sugg"><span class="text-xs text-muted">Available alternatives:</span>
+            <template for:each={vm.suggestions} for:item="s"><button key={s.key} type="button" class="chip nc__chip" data-value={s.value} onclick={handleUse}><c-onb-icon name="plus" size="sm"></c-onb-icon>{s.value}</button></template>
+        </div>
+    </div>
+</template>

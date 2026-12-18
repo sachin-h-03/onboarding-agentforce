@@ -1,0 +1,92 @@
+<template>
+    <lightning-card icon-name="utility:sparkles" title="Review copilot">
+        <div class="slds-p-horizontal_medium">
+            <div lwc:if={loading} class="cp-loading"><lightning-spinner alternative-text="Loading the copilot" size="small"></lightning-spinner></div>
+            <div lwc:elseif={error} class="slds-notify slds-notify_alert slds-alert_error" role="alert">
+                <span>{error}</span>
+                <lightning-button class="slds-m-left_small" variant="inverse" label="Try again" onclick={load}></lightning-button>
+            </div>
+            <template lwc:else>
+                <p class="cp-disclaimer">AI-generated from the application data, with rule checks. Check anything important against the application before you rely on it. You decide; nothing here changes the application.</p>
+
+                <!-- I1 summary -->
+                <section class="cp-section" aria-label="Application summary">
+                    <div class="cp-section__head">
+                        <h3 class="slds-text-heading_small">Summary</h3>
+                        <span lwc:if={summaryStale} class="cp-stale"><lightning-icon icon-name="utility:warning" size="xx-small" variant="warning"></lightning-icon>The application changed since this was written</span>
+                        <span class="cp-meta">{summaryMeta}</span>
+                        <lightning-button label={summaryLabel} icon-name="utility:magicwand" onclick={writeSummary} disabled={busyAny}></lightning-button>
+                    </div>
+                    <div lwc:if={summarising} class="cp-working"><lightning-spinner alternative-text="Writing the summary" size="x-small"></lightning-spinner><span>Reading the application and writing the summary…</span></div>
+                    <template lwc:elseif={summary}>
+                        <p class="cp-headline">{summary.headline}</p>
+                        <dl class="cp-facts">
+                            <template for:each={summary.facts} for:item="f"><div key={f.key} class="cp-fact"><dt>{f.label}</dt><dd>{f.value}</dd></div></template>
+                        </dl>
+                        <div lwc:if={summary.ownership} class="cp-block"><div class="cp-block__title">Ownership</div><p>{summary.ownership}</p></div>
+                        <div lwc:if={hasSince} class="cp-block"><div class="cp-block__title">Since the last return</div>
+                            <ul class="slds-list_dotted"><template for:each={summary.since} for:item="x"><li key={x.key}>{x.text}</li></template></ul></div>
+                        <div lwc:if={hasAttention} class="cp-block"><div class="cp-block__title">Needs attention</div>
+                            <ul class="slds-list_dotted"><template for:each={summary.attention} for:item="x"><li key={x.key}>{x.text}</li></template></ul></div>
+                    </template>
+                    <p lwc:else class="cp-empty">No summary yet. Write one to see the application at a glance: what is being set up, who owns it, what changed since the last return and what needs attention.</p>
+                </section>
+
+                <!-- I2 consistency checks -->
+                <section class="cp-section" aria-label="Consistency checks">
+                    <div class="cp-section__head">
+                        <h3 class="slds-text-heading_small">Consistency checks</h3>
+                        <template for:each={counts} for:item="c"><span key={c.key} class={c.cls}>{c.label}</span></template>
+                        <span class="cp-meta">{checksMeta}</span>
+                        <lightning-button label={checksLabel} icon-name="utility:check" onclick={check} disabled={busyAny}></lightning-button>
+                    </div>
+                    <div lwc:if={checking} class="cp-working"><lightning-spinner alternative-text="Running the checks" size="x-small"></lightning-spinner><span>Running rule checks and the AI review…</span></div>
+                    <p lwc:if={checksNote} class="cp-note"><lightning-icon icon-name="utility:info" size="xx-small"></lightning-icon>{checksNote}</p>
+                    <p lwc:if={toReturnText} class="cp-note cp-note_return"><lightning-icon icon-name="utility:reply" size="xx-small"></lightning-icon>{toReturnText}</p>
+                    <p lwc:if={noFindings} class="cp-empty">No open findings.</p>
+                    <p lwc:if={showIntro} class="cp-empty">Run the checks to compare the share register, officers, passports and documents with each other. Rules raise definite problems; the AI review adds observations for you to judge.</p>
+                    <ul lwc:if={hasOpen} class="cp-list">
+                        <template for:each={openFindings} for:item="f">
+                            <li key={f.id} class={f.rowCls}>
+                                <div class="cp-finding__head">
+                                    <lightning-icon icon-name={f.sevIcon} size="x-small" variant={f.sevVariant} alternative-text={f.severity}></lightning-icon>
+                                    <span class={f.sevCls}>{f.severity}</span>
+                                    <span lwc:if={f.isAi} class="cp-src cp-src_ai" title="Observation of the AI review - judge it yourself">AI</span>
+                                    <span lwc:else class="cp-src" title="Raised by a rule check">Rule</span>
+                                    <span class="cp-finding__title">{f.title}</span>
+                                </div>
+                                <template for:each={f.lines} for:item="l"><p key={l.key} class="cp-finding__text">{l.text}</p></template>
+                                <div class="cp-finding__acts">
+                                    <lightning-button lwc:if={f.hasDoc} variant="base" label="Open document" icon-name="utility:file" data-doc={f.contentDocumentId} onclick={openDoc}></lightning-button>
+                                    <lightning-button-group>
+                                        <lightning-button label="Return to applicant" data-id={f.id} data-decision="Return to applicant" onclick={decide} disabled={f.busy}></lightning-button>
+                                        <lightning-button label="Accept as is" data-id={f.id} data-decision="Accepted" onclick={decide} disabled={f.busy}></lightning-button>
+                                    </lightning-button-group>
+                                </div>
+                            </li>
+                        </template>
+                    </ul>
+                    <template lwc:if={hasDecided}>
+                        <lightning-button variant="base" label={decidedToggleLabel} onclick={toggleDecided} class="cp-toggle"></lightning-button>
+                        <ul lwc:if={showDecided} class="cp-list">
+                            <template for:each={decidedFindings} for:item="f">
+                                <li key={f.id} class={f.rowCls}>
+                                    <div class="cp-finding__head">
+                                        <span class={f.sevCls}>{f.severity}</span>
+                                        <span lwc:if={f.isAi} class="cp-src cp-src_ai">AI</span><span lwc:else class="cp-src">Rule</span>
+                                        <span class="cp-finding__title">{f.title}</span>
+                                        <span class={f.decisionCls}>{f.decisionText}</span>
+                                    </div>
+                                    <div class="cp-finding__acts">
+                                        <lightning-button lwc:if={f.hasDoc} variant="base" label="Open document" icon-name="utility:file" data-doc={f.contentDocumentId} onclick={openDoc}></lightning-button>
+                                        <lightning-button lwc:if={f.decided} variant="base" label="Undo" data-id={f.id} data-decision="Pending" onclick={decide} disabled={f.busy}></lightning-button>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+                </section>
+            </template>
+        </div>
+    </lightning-card>
+</template>

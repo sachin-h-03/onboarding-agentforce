@@ -1,0 +1,34 @@
+<template>
+    <div class="lrc" role="group" aria-label={groupAria} onclick={markInside}>
+        <span class="lrc__label" aria-hidden="true"><c-onb-icon name="layers" size="sm"></c-onb-icon>Linked</span>
+        <template for:each={items} for:item="l">
+            <div key={l.key} class="lrc__item">
+                <button type="button" class={l.chipCls} data-key={l.key} aria-haspopup="dialog" aria-expanded={l.expanded} aria-label={l.chipAria} title={l.chipTitle} onclick={toggle}>
+                    <span class="lrc-chip__icon" aria-hidden="true"><c-onb-icon name={l.icon} size="sm"></c-onb-icon></span>
+                    <span class="lrc-chip__text">
+                        <span class="lrc-chip__type">{l.title}<c-onb-icon lwc:if={l.hold} name="lock" size="sm"></c-onb-icon></span>
+                        <span class="lrc-chip__meta"><span class="mono">{l.ref}</span><span class="lrc-chip__sep" aria-hidden="true">·</span><span class="lrc-chip__status">{l.status}</span></span>
+                    </span>
+                    <c-onb-icon class="lrc-chip__chev" name="chevron-down" size="sm"></c-onb-icon>
+                </button>
+                <div lwc:if={l.open} class={l.popCls} role="dialog" aria-label={l.title}>
+                    <div class="lrc-pop__head">
+                        <span class="lrc-pop__icon"><c-onb-icon name={l.icon} size="sm"></c-onb-icon></span>
+                        <div class="lrc-pop__id">
+                            <span class="lrc-pop__title">{l.title}</span>
+                            <span class="lrc-pop__ref mono">{l.ref}</span>
+                        </div>
+                        <span class={l.badgeCls}>{l.status}</span>
+                    </div>
+                    <p class="lrc-pop__line"><c-onb-icon lwc:if={l.hold} name="lock" size="sm"></c-onb-icon>{l.line}</p>
+                    <p lwc:if={l.where} class="lrc-pop__where"><c-onb-icon name="external" size="sm"></c-onb-icon>{l.where}</p>
+                    <div class="lrc-pop__actions">
+                        <button type="button" class="btn btn-primary btn-sm" data-act={l.goAct} aria-label={l.goAria} onclick={go}>Go to step<c-onb-icon name="arrow-right" size="sm"></c-onb-icon></button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-key={l.key} aria-label={l.viewAria} onclick={details}>View details</button>
+                        <button lwc:if={l.dismissible} type="button" class="btn btn-ghost btn-sm lrc-pop__hide" data-key={l.key} aria-label={l.dismissAria} onclick={dismiss}>Hide</button>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+</template>

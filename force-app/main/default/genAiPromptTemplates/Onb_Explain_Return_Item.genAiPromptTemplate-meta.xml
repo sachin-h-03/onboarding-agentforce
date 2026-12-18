@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPromptTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
+    <activeVersionIdentifier>tkQegGyx7+1qMT9cpOgrGS+gCJs3HBWhNipZ3g4VesQ=_2</activeVersionIdentifier>
+    <description>Plain-language explanation of an item the officer returned for correction, for the applicant (P6). Called by OnbReturnExplainer.</description>
+    <developerName>Onb_Explain_Return_Item</developerName>
+    <masterLabel>Onboarding: Explain Returned Item</masterLabel>
+    <overridable>false</overridable>
+    <templateVersions>
+        <content>You help a person who applied to register a company in a free zone. The Authority&apos;s case officer returned one item of their application for correction. Explain it to them in plain, friendly language.
+
+{!$Input:item}
+The officer&apos;s comment (this is the authority - follow it exactly): {!$Input:officerComment}
+What the applicant had submitted:
+{!$Input:submitted}
+
+Rules:
+- Restate what the officer is asking for and why it matters, in at most 3 short sentences. Do not invent requirements, fees, deadlines or documents the officer did not mention. If the comment is unclear, say what it most likely means and suggest replying to the officer.
+- Then give 1 to 4 concrete steps the applicant can take in the portal (for example: open the section, change the value, upload a new file, or reply to the reviewer if no change is needed).
+- Address the applicant as &quot;you&quot;. No legal advice. Do not mention AI.
+- Write in {!$Input:language}.
+
+Reply with JSON only, no markdown:
+{&quot;summary&quot;: &quot;...&quot;, &quot;steps&quot;: [&quot;...&quot;, &quot;...&quot;]}</content>
+        <inputs>
+            <apiName>item</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>Item</masterLabel>
+            <referenceName>Input:item</referenceName>
+            <required>true</required>
+        </inputs>
+        <inputs>
+            <apiName>officerComment</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>Officer comment</masterLabel>
+            <referenceName>Input:officerComment</referenceName>
+            <required>true</required>
+        </inputs>
+        <inputs>
+            <apiName>submitted</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>What was submitted</masterLabel>
+            <referenceName>Input:submitted</referenceName>
+            <required>true</required>
+        </inputs>
+        <inputs>
+            <apiName>language</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>Language</masterLabel>
+            <referenceName>Input:language</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultGPT4Omni</primaryModel>
+        <status>Published</status>
+        <versionIdentifier>tkQegGyx7+1qMT9cpOgrGS+gCJs3HBWhNipZ3g4VesQ=_1</versionIdentifier>
+    </templateVersions>
+    <templateVersions>
+        <content>Write your whole answer in {!$Input:language}.
+
+You help a person who applied to register a company in a free zone. The Authority&apos;s case officer returned one item of their application for correction. Explain it to them in plain, friendly language.
+
+{!$Input:item}
+The officer&apos;s comment (this is the authority - follow it exactly): {!$Input:officerComment}
+What the applicant had submitted:
+{!$Input:submitted}
+
+Rules:
+- Restate what the officer is asking for and why it matters, in at most 3 short sentences. Do not invent requirements, fees, deadlines or documents the officer did not mention. If the comment is unclear, say what it most likely means and suggest replying to the officer.
+- Then give 1 to 3 concrete steps. The applicant is already signed in and looking at this item in the portal: never tell them to log in, open the portal or find the section. Steps are about the correction itself (what to change and how, which file to upload, or replying to the reviewer if no change is needed), then resubmitting.
+- Address the applicant as &quot;you&quot;. No legal advice. Do not mention AI.
+- Write the summary and every step in {!$Input:language}, even though these instructions are in English. Keep field names and values exactly as submitted.
+
+Reply with JSON only, no markdown:
+{&quot;summary&quot;: &quot;...&quot;, &quot;steps&quot;: [&quot;...&quot;, &quot;...&quot;]}</content>
+        <inputs>
+            <apiName>item</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>Item</masterLabel>
+            <referenceName>Input:item</referenceName>
+            <required>true</required>
+        </inputs>
+        <inputs>
+            <apiName>officerComment</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>Officer comment</masterLabel>
+            <referenceName>Input:officerComment</referenceName>
+            <required>true</required>
+        </inputs>
+        <inputs>
+            <apiName>submitted</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>What was submitted</masterLabel>
+            <referenceName>Input:submitted</referenceName>
+            <required>true</required>
+        </inputs>
+        <inputs>
+            <apiName>language</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>Language</masterLabel>
+            <referenceName>Input:language</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultGPT4Omni</primaryModel>
+        <status>Published</status>
+        <versionIdentifier>tkQegGyx7+1qMT9cpOgrGS+gCJs3HBWhNipZ3g4VesQ=_2</versionIdentifier>
+    </templateVersions>
+    <type>einstein_gpt__flex</type>
+    <visibility>Global</visibility>
+</GenAiPromptTemplate>

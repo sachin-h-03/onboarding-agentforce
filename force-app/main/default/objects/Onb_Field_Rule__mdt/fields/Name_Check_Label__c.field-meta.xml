@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Name_Check_Label__c</fullName>
+    <description>Proposed names: label of the name in the availability check (Name 1).</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>Name check: label</label>
+    <length>255</length>
+    <required>false</required>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPromptTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
+    <activeVersionIdentifier>tkQegGyx7+1qMT9cpOgrGS+gCJs3HBWhNipZ3g4VesQ=_2</activeVersionIdentifier>
+    <description>Summary of an application for the case officer (I1). Called by OnbOfficerAiController.generateSummary.</description>
+    <developerName>Onb_Officer_Summary</developerName>
+    <masterLabel>Onboarding: Officer Summary</masterLabel>
+    <overridable>false</overridable>
+    <templateVersions>
+        <content>You are assisting a case officer of a free zone company registration authority. Summarise the application below so the officer can review it quickly.
+
+The application (JSON; contact details and identity numbers were removed on purpose):
+{!$Input:applicationJson}
+
+Rules:
+- Use only the data given. Never guess. If something is missing or unclear, say so.
+- headline: one sentence - what company is being set up (legal form, name, activities) and where the application stands.
+- facts: 4 to 8 short label/value pairs an officer checks first (legal form, proposed names, main activity, number of activities, premises, regulated, stage and status, name approval).
+- ownership: 2 to 3 sentences - who owns the company directly and through corporate shareholders, and who the beneficial owners are (effective percentages; 25% or more is a beneficial owner).
+- sinceLastReturn: what the applicant changed or replied since the last return for correction (from reviewRounds and recentHistory). Empty list if never returned.
+- attention: up to 5 points that need the officer&apos;s attention, most important first (missing items, document checks, unusual structures). Factual, no recommendations to approve or reject.
+- Plain English, short sentences, no markdown.
+
+Reply with JSON only:
+{&quot;headline&quot;: &quot;...&quot;, &quot;facts&quot;: [{&quot;label&quot;: &quot;...&quot;, &quot;value&quot;: &quot;...&quot;}], &quot;ownership&quot;: &quot;...&quot;, &quot;sinceLastReturn&quot;: [&quot;...&quot;], &quot;attention&quot;: [&quot;...&quot;]}</content>
+        <inputs>
+            <apiName>applicationJson</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>Application JSON</masterLabel>
+            <referenceName>Input:applicationJson</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultGPT4Omni</primaryModel>
+        <status>Published</status>
+        <versionIdentifier>tkQegGyx7+1qMT9cpOgrGS+gCJs3HBWhNipZ3g4VesQ=_1</versionIdentifier>
+    </templateVersions>
+    <templateVersions>
+        <content>You are assisting a case officer of a free zone company registration authority. Summarise the application below so the officer can review it quickly.
+
+The application (JSON; contact details and identity numbers were removed on purpose):
+{!$Input:applicationJson}
+
+Rules:
+- Use only the data given. Never guess. If something is missing or unclear, say so.
+- headline: one sentence - what company is being set up (legal form, name, activities) and where the application stands.
+- facts: 4 to 8 short label/value pairs an officer checks first (legal form, proposed names, main activity, number of activities, premises, regulated, stage and status, name approval).
+- ownership: 2 to 3 sentences - who owns the company directly (percentOfParent of the company) and who owns the corporate shareholders, then the beneficial owners exactly as listed in beneficialOwners with their effectivePercentOfCompany. Only natural persons are beneficial owners. Say which percentage you quote (of the company, or of a shareholder); never mix them.
+- sinceLastReturn: what the applicant changed or replied since the last return for correction (from reviewRounds and recentHistory). Empty list if never returned.
+- attention: up to 5 points that need the officer&apos;s attention, most important first (missing items, document checks, unusual structures). Factual, no recommendations to approve or reject.
+- Plain English, short sentences, no markdown.
+
+Reply with JSON only:
+{&quot;headline&quot;: &quot;...&quot;, &quot;facts&quot;: [{&quot;label&quot;: &quot;...&quot;, &quot;value&quot;: &quot;...&quot;}], &quot;ownership&quot;: &quot;...&quot;, &quot;sinceLastReturn&quot;: [&quot;...&quot;], &quot;attention&quot;: [&quot;...&quot;]}</content>
+        <inputs>
+            <apiName>applicationJson</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>Application JSON</masterLabel>
+            <referenceName>Input:applicationJson</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultGPT4Omni</primaryModel>
+        <status>Published</status>
+        <versionIdentifier>tkQegGyx7+1qMT9cpOgrGS+gCJs3HBWhNipZ3g4VesQ=_2</versionIdentifier>
+    </templateVersions>
+    <type>einstein_gpt__flex</type>
+    <visibility>Global</visibility>
+</GenAiPromptTemplate>

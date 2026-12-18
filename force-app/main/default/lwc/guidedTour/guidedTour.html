@@ -1,0 +1,46 @@
+<template>
+    <button lwc:if={launcherVisible} type="button" class={launcherCls} aria-label={l.launcher} onclick={handleLaunch}>
+        <span class="gt-launcher__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </span>
+        <span class="gt-launcher__label">{l.launcher}</span>
+    </button>
+    <template lwc:if={isOpen}>
+        <div class="gt-root" style={rootStyle}>
+            <!-- blocks the page while the tour is open; the spotlight is only visual -->
+            <div class="gt-blocker" onclick={handleBackdrop}></div>
+            <div lwc:if={hasSpot} class="gt-spot" style={spotStyle} aria-hidden="true"></div>
+            <div lwc:else class="gt-dim" aria-hidden="true"></div>
+
+            <section lwc:ref="pop" class={popCls} style={popStyle} role="dialog" aria-modal="true"
+                aria-labelledby="gt-title" aria-describedby="gt-body" onkeydown={handleKey}>
+                <span lwc:if={showArrow} class="gt-arrow" style={arrowStyle} aria-hidden="true"></span>
+                <div class="gt-head">
+                    <span class="gt-eyebrow">{eyebrow}</span>
+                    <button type="button" class="gt-x" aria-label={l.close} title={l.close} onclick={handleSkip}>
+                        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+                    </button>
+                </div>
+                <h2 id="gt-title" class="gt-title">{current.title}</h2>
+                <div id="gt-body" class="gt-body">
+                    <p lwc:if={current.body}>{current.body}</p>
+                    <ul lwc:if={hasBullets} class="gt-list">
+                        <template for:each={bullets} for:item="b"><li key={b.key}>{b.text}</li></template>
+                    </ul>
+                </div>
+                <div class="gt-foot">
+                    <ol class="gt-dots" aria-hidden="true">
+                        <template for:each={dots} for:item="d"><li key={d.key} class={d.cls}></li></template>
+                    </ol>
+                    <div class="gt-btns">
+                        <button lwc:if={isFirst} type="button" class="gt-btn gt-btn--ghost" onclick={handleSkip}>{l.skip}</button>
+                        <button lwc:else type="button" class="gt-btn gt-btn--secondary" onclick={handleBack}>{l.back}</button>
+                        <button lwc:ref="primary" type="button" class="gt-btn gt-btn--primary" onclick={handleNext}>{primaryLabel}</button>
+                    </div>
+                </div>
+            </section>
+
+            <div class="gt-sr" aria-live="polite" aria-atomic="true">{liveText}</div>
+        </div>
+    </template>
+</template>

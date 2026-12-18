@@ -1,0 +1,73 @@
+<template>
+    <c-onb-modal title={vm.title} subtitle={vm.sub} size="drawer" actions={actions} onclose={close} onmodalaction={handleAction}>
+        <div class="lr-panel">
+            <!-- Hero: SR number, status, one-line summary, horizontal progress -->
+            <section class={vm.heroCls}>
+                <div class="lr-hero__top">
+                    <span class="lr-hero__icon"><c-onb-icon name={vm.icon}></c-onb-icon></span>
+                    <div class="grow">
+                        <div class="lr-hero__ref"><span class="mono">{vm.ref}</span><button type="button" class="icon-btn lr-hero__copy" aria-label="Copy the request number" title="Copy" onclick={copyRef}><c-onb-icon name="copy" size="sm"></c-onb-icon></button></div>
+                        <p class="lr-hero__summary">{vm.summary}</p>
+                    </div>
+                    <span class={vm.badgeCls}>{vm.status}</span>
+                </div>
+                <ol class="lr-track" aria-label="Progress">
+                    <template for:each={vm.steps} for:item="s">
+                        <li key={s.key} class={s.cls}>
+                            <span class="lr-track__dot"><c-onb-icon name={s.icon} size="sm"></c-onb-icon></span>
+                            <span class="lr-track__title">{s.title}</span>
+                            <span lwc:if={s.text} class="lr-track__text">{s.text}</span>
+                        </li>
+                    </template>
+                </ol>
+            </section>
+
+            <!-- Where it lives in the application -->
+            <button type="button" class="lr-where" onclick={goWhere}>
+                <span class="lr-where__icon"><c-onb-icon name="layers" size="sm"></c-onb-icon></span>
+                <span class="grow"><span class="lr-where__label">Raised from <span class="mono">{vm.parentRef}</span></span><span class="lr-where__path">{vm.where}</span></span>
+                <span class="btn btn-secondary btn-sm">Go to step<c-onb-icon name="arrow-right" size="sm"></c-onb-icon></span>
+            </button>
+
+            <!-- Cancel confirmation (inline - keeps the context visible) -->
+            <div lwc:if={confirmCancel} class="alert alert--warning" role="alertdialog" aria-label="Cancel the request?"><c-onb-icon name="alert-triangle"></c-onb-icon>
+                <div class="grow"><div class="alert__title">Cancel {vm.ref}?</div>The documents won’t be notarised by the service. Have them notarised yourself and upload the copies in Document Generation.
+                    <div class="row" style="margin-top:10px;gap:8px"><button type="button" class="btn btn-danger-ghost btn-sm" onclick={doCancel}>Yes, cancel request</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick={keepRequest}>Keep request</button></div></div></div>
+
+            <div class="lr-cols">
+                <div class="lr-col">
+                    <section class="lr-card">
+                        <h3 class="lr-card__h"><c-onb-icon name={vm.impact.icon} size="sm"></c-onb-icon>{vm.impact.title}</h3>
+                        <ul class="lr-impact"><template for:each={vm.impactItems} for:item="i"><li key={i.key}><c-onb-icon name="check" size="sm"></c-onb-icon><span>{i.text}</span></li></template></ul>
+                    </section>
+                    <section lwc:if={vm.hasReasons} class="lr-card lr-card--danger">
+                        <h3 class="lr-card__h"><c-onb-icon name="message" size="sm"></c-onb-icon>Authority comments</h3>
+                        <p lwc:if={vm.comment} class="text-sm" style="margin:0 0 10px">{vm.comment}</p>
+                        <ul class="lr-list"><template for:each={vm.reasons} for:item="r"><li key={r.key}><span class="fw-medium">{r.label}</span><span class="text-sm text-muted">{r.text}</span></li></template></ul>
+                    </section>
+                </div>
+                <div class="lr-col">
+                    <section class="lr-card">
+                        <h3 class="lr-card__h"><c-onb-icon name="clipboard" size="sm"></c-onb-icon>Key facts</h3>
+                        <dl class="lr-facts"><template for:each={vm.facts} for:item="f"><div key={f.key}><dt>{f.label}</dt><dd><span lwc:if={f.mono} class="mono">{f.value}</span><template lwc:else>{f.value}</template></dd></div></template></dl>
+                    </section>
+                    <section lwc:if={vm.hasList} class="lr-card">
+                        <h3 class="lr-card__h"><c-onb-icon name="file-text" size="sm"></c-onb-icon>{vm.listTitle}</h3>
+                        <ul class="lr-list">
+                            <template for:each={vm.list} for:item="x">
+                                <li key={x.key}><span class="row-between" style="align-items:flex-start"><span class="fw-medium">{x.title}</span><span lwc:if={x.tag} class="chip">{x.tag}</span></span>
+                                    <span lwc:if={x.sub} class="text-sm text-muted">{x.sub}</span></li>
+                            </template>
+                        </ul>
+                    </section>
+                </div>
+            </div>
+
+            <div lwc:if={vm.hasDemo} class="demo-box" role="group" aria-label="Demonstration controls">
+                <span class="demo-box__label"><c-onb-icon name="settings" size="sm"></c-onb-icon>{vm.demoLabel}</span>
+                <template for:each={vm.demo} for:item="d"><button key={d.key} type="button" class={d.cls} data-key={d.key} onclick={handleDemo}>{d.label}</button></template>
+            </div>
+        </div>
+    </c-onb-modal>
+</template>

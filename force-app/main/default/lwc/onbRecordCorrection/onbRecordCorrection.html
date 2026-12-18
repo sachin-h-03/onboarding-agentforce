@@ -1,0 +1,28 @@
+<template>
+    <div class="rcx">
+        <template for:each={records} for:item="r">
+            <article key={r.key} class={r.cls} data-rec={r.id} ononbaction={handleAction}>
+                <header class="rcx-card__head">
+                    <span class="rcx-card__icon"><c-onb-icon name={r.icon} size="sm"></c-onb-icon></span>
+                    <div class="grow"><h3 class="rcx-card__name">{r.name}</h3><div class="text-xs text-muted">{r.kind}</div></div>
+                    <span class={r.badgeCls}>{r.badge}</span>
+                </header>
+                <p class="rcx-card__scope"><c-onb-icon name="flag" size="sm"></c-onb-icon>{r.scopeText}</p>
+                <div lwc:if={r.hasFields} class="form-grid rcx-card__fields">
+                    <template for:each={r.fields} for:item="f">
+                        <c-onb-field key={f.key} field={f.field} values={r.values} error={f.error} prefix={r.prefix}></c-onb-field>
+                    </template>
+                </div>
+                <div lwc:if={r.hasDocs} class="rcx-card__docs">
+                    <template for:each={r.docs} for:item="x">
+                        <c-onb-document-upload key={x.key} doc={x.upload} files={x.files} invalid={x.invalid} single="true"></c-onb-document-upload>
+                    </template>
+                </div>
+                <details lwc:if={r.hasContext} class="rcx-card__ctx">
+                    <summary><c-onb-icon name="lock" size="sm"></c-onb-icon>{r.contextLabel}</summary>
+                    <dl class="kv kv-3"><template for:each={r.context} for:item="c"><div key={c.key}><dt>{c.label}</dt><dd>{c.value}</dd></div></template></dl>
+                </details>
+            </article>
+        </template>
+    </div>
+</template>

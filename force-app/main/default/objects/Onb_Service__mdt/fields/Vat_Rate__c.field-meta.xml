@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Vat_Rate__c</fullName>
+    <description>VAT rate as a fraction (0.05 for 5%).</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>VAT rate</label>
+    <precision>4</precision>
+    <required>false</required>
+    <scale>2</scale>
+    <type>Number</type>
+    <unique>false</unique>
+</CustomField>

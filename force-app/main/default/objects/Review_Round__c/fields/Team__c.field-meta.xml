@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Team__c</fullName>
+    <label>Team</label>
+    <required>false</required>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Registration team</fullName>
+                <default>false</default>
+                <label>Registration team</label>
+            </value>
+            <value>
+                <fullName>Compliance team</fullName>
+                <default>false</default>
+                <label>Compliance team</label>
+            </value>
+            <value>
+                <fullName>Licensing team</fullName>
+                <default>false</default>
+                <label>Licensing team</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+</CustomField>

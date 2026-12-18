@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Service_Request__c</fullName>
+    <label>Service Request</label>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <referenceTo>Service_Request__c</referenceTo>
+    <relationshipLabel>Agent Action Audits</relationshipLabel>
+    <relationshipName>Agent_Action_Audits</relationshipName>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>

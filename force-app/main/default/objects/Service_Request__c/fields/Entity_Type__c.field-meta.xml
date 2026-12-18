@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Entity_Type__c</fullName>
+    <description>Driving question: what is being set up.</description>
+    <label>Entity Type</label>
+    <required>false</required>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>fzllc</fullName>
+                <default>false</default>
+                <label>Free zone company (FZ-LLC)</label>
+            </value>
+            <value>
+                <fullName>branch-uae</fullName>
+                <default>false</default>
+                <label>Branch of a UAE company</label>
+            </value>
+            <value>
+                <fullName>branch-foreign</fullName>
+                <default>false</default>
+                <label>Branch of a foreign company</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+    <trackHistory>true</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+</CustomField>

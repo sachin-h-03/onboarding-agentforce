@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Business Activities</label>
+    <protected>false</protected>
+    <values>
+        <field>Step_Key__c</field>
+        <value xsi:type="xsd:string">activities</value>
+    </values>
+    <values>
+        <field>Title__c</field>
+        <value xsi:type="xsd:string">Business Activities</value>
+    </values>
+    <values>
+        <field>Description__c</field>
+        <value xsi:type="xsd:string">Licensed activities and main activity</value>
+    </values>
+    <values>
+        <field>Step_Type__c</field>
+        <value xsi:type="xsd:string">form</value>
+    </values>
+    <values>
+        <field>Stage__c</field>
+        <value xsi:type="xsd:double">1</value>
+    </values>
+    <values>
+        <field>Order__c</field>
+        <value xsi:type="xsd:double">30</value>
+    </values>
+    <values>
+        <field>When_Json__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Intro__c</field>
+        <value xsi:type="xsd:string">Choose the activities you plan to carry out and mark one of them as your main activity. Your first 5 activities are included; each additional activity is AED 1,000. Your space (chosen in step 1) limits what is available.</value>
+    </values>
+    <values>
+        <field>Assumed__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Group_Key__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Group_Title__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Group_Desc__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Title_By_Json__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Guideline_Key__c</field>
+        <value xsi:type="xsd:string">activities</value>
+    </values>
+</CustomMetadata>

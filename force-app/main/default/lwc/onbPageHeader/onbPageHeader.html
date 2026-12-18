@@ -1,0 +1,19 @@
+<template>
+    <nav lwc:if={hasCrumbs} aria-label="Breadcrumb">
+        <ol class="breadcrumbs">
+            <template for:each={crumbList} for:item="c">
+                <li key={c.key}>
+                    <template lwc:if={c.last}><span aria-current="page">{c.label}</span></template>
+                    <template lwc:else><a href="#" data-view={c.view} onclick={handleCrumb}>{c.label}</a></template>
+                </li>
+            </template>
+        </ol>
+    </nav>
+    <div class="page-header">
+        <div>
+            <h1>{title}</h1>
+            <p lwc:if={showDesc} class="page-header__desc"><slot name="desc">{desc}</slot></p>
+        </div>
+        <div class="page-header__actions"><slot name="actions"></slot></div>
+    </div>
+</template>

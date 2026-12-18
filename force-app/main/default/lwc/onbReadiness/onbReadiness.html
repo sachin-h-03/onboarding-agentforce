@@ -1,0 +1,17 @@
+<template>
+    <div class="tally">
+        <c-onb-pop title="Completed" text={help.complete}><span class="tally__item is-complete" tabindex="0"><i></i>{tally.complete} completed</span></c-onb-pop>
+        <c-onb-pop title="In progress" text={help.partial}><span class="tally__item is-partial" tabindex="0"><i></i>{tally.partial} in progress</span></c-onb-pop>
+        <c-onb-pop title="Not started" text={help.empty}><span class="tally__item is-empty" tabindex="0"><i></i>{tally.empty} not started</span></c-onb-pop>
+    </div>
+    <ul lwc:if={showList} class="readiness">
+        <template for:each={rows} for:item="r">
+            <li key={r.key} class={r.cls}><span class="readiness__marker"><c-onb-icon name={r.markerIcon} size="sm"></c-onb-icon></span>
+                <div class="grow"><div class="row-between wrap" style="gap:8px"><span class="fw-medium">{r.title}</span><span class={r.badgeCls}>{r.badge}</span></div>
+                    <ul lwc:if={r.hasOpen} class="readiness__open"><template for:each={r.open} for:item="m"><li key={m.key}>{m.text}</li></template><li lwc:if={r.more} class="text-faint">{r.more}</li></ul></div>
+                <button lwc:if={r.showButton} type="button" class="btn btn-secondary btn-sm" data-index={r.index} onclick={handleGoto}>{r.buttonLabel}</button>
+                <span lwc:elseif={r.youAreHere} class="text-xs text-muted">You are here</span>
+            </li>
+        </template>
+    </ul>
+</template>

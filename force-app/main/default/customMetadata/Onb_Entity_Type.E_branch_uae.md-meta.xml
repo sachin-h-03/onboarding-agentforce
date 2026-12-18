@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Branch of a UAE company</label>
+    <protected>false</protected>
+    <values>
+        <field>Code__c</field>
+        <value xsi:type="xsd:string">branch-uae</value>
+    </values>
+    <values>
+        <field>Legal_Form__c</field>
+        <value xsi:type="xsd:string">Branch of a UAE company</value>
+    </values>
+    <values>
+        <field>Description__c</field>
+        <value xsi:type="xsd:string">A branch of a company already licensed in the UAE (mainland or another free zone). No share capital of its own.</value>
+    </values>
+    <values>
+        <field>Requires_Name_Approval__c</field>
+        <value xsi:type="xsd:boolean">false</value>
+    </values>
+    <values>
+        <field>Has_Share_Capital__c</field>
+        <value xsi:type="xsd:boolean">false</value>
+    </values>
+    <values>
+        <field>Role_Rules_Json__c</field>
+        <value xsi:type="xsd:string">[[&quot;General Manager&quot;,1,&quot;Branch manager (General Manager)&quot;],[&quot;Legal Representative&quot;,1,&quot;Legal representative&quot;]]</value>
+    </values>
+</CustomMetadata>

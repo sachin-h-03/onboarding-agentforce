@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Stage 2 · Documents</label>
+    <protected>false</protected>
+    <values>
+        <field>Stage_Number__c</field>
+        <value xsi:type="xsd:double">2</value>
+    </values>
+    <values>
+        <field>Short_Label__c</field>
+        <value xsi:type="xsd:string">Stage 2</value>
+    </values>
+    <values>
+        <field>Title__c</field>
+        <value xsi:type="xsd:string">Documents</value>
+    </values>
+    <values>
+        <field>Description__c</field>
+        <value xsi:type="xsd:string">Opens when Stage 1 is approved. Generate your documents with the approved name, have them signed and notarised, then upload them with your supporting documents.</value>
+    </values>
+    <values>
+        <field>Description_Ar__c</field>
+        <value xsi:nil="true"/>
+    </values>
+</CustomMetadata>
