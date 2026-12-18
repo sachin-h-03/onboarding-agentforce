@@ -31,6 +31,9 @@
                         <div class="is-wide"><dt>Email</dt><dd>{o.email}</dd></div>
                         <div><dt>Mobile</dt><dd class="mono">{o.mobile}</dd></div>
                         <div><dt>Passport no.</dt><dd class="mono">{o.passport}</dd></div>
+                        <div lwc:if={o.file} class="is-wide"><dt>Passport copy</dt><dd>
+                            <button lwc:if={o.file.contentDocumentId} type="button" class="btn btn-link btn-sm officer-card__file" data-doc={o.file.contentDocumentId} aria-label={o.file.label} onclick={handleOpenFile}><c-onb-icon name="file-check" size="sm"></c-onb-icon>{o.file.name}</button>
+                            <span lwc:else class="text-faint">{o.file.name}</span></dd></div>
                     </dl>
                 </article>
             </template>
@@ -40,11 +43,16 @@
             <div lwc:if={editable} style="margin-top:16px"><button type="button" class="btn btn-primary" onclick={handleAdd}><c-onb-icon name="plus" size="sm"></c-onb-icon>Add officer</button></div></div>
     </c-onb-section>
 
-    <c-onb-record-form lwc:if={form} title={form.title} fields={fields} values={form.values} save-label={form.saveLabel} onsave={handleSave} onclose={closeAll}></c-onb-record-form>
+    <c-onb-record-form lwc:if={form} title={form.title} fields={fields} values={form.values} save-label={form.saveLabel} error={formError} onsave={handleSave} onclose={closeAll}>
+        <c-onb-passport-reader slot="top" who="officer" saved-file={form.savedFile} name-hint={nameHint} onpassportchange={handlePassport}></c-onb-passport-reader>
+    </c-onb-record-form>
     <c-onb-modal lwc:if={confirmRemove} title={confirmRemove.title} size="sm" actions={removeActions} onclose={closeAll} onmodalaction={doRemove}>
         <p class="text-muted">They will be removed from all roles in this application.</p>
     </c-onb-modal>
     <c-onb-modal lwc:if={viewing} title={viewing.name} onclose={closeAll}>
-        <dl class="kv"><template for:each={viewing.pairs} for:item="p"><div key={p.key}><dt>{p.label}</dt><dd>{p.value}</dd></div></template></dl>
+        <dl class="kv"><template for:each={viewing.pairs} for:item="p"><div key={p.key}><dt>{p.label}</dt><dd>{p.value}</dd></div></template>
+            <div lwc:if={viewing.file}><dt>Passport copy</dt><dd>
+                <button lwc:if={viewing.file.contentDocumentId} type="button" class="btn btn-link btn-sm officer-card__file" data-doc={viewing.file.contentDocumentId} aria-label={viewing.file.label} onclick={handleOpenFile}><c-onb-icon name="file-check" size="sm"></c-onb-icon>{viewing.file.name}</button>
+                <span lwc:else class="text-faint">{viewing.file.name}</span></dd></div></dl>
     </c-onb-modal>
 </template>

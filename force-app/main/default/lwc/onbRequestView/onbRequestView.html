@@ -10,32 +10,26 @@
             <div class="rc-banner" role="note">
                 <c-onb-icon name="eye"></c-onb-icon>
                 <div class="grow"><strong>Applicant view (read-only)</strong> · The application exactly as the applicant submitted it in the portal. Use the Review tab to return items or approve the stage.</div>
+                <c-onb-linked-requests lwc:if={linked} vm={linked}></c-onb-linked-requests>
                 <button type="button" class="btn btn-secondary btn-sm" onclick={reload}><c-onb-icon name="repeat" size="sm"></c-onb-icon>Refresh</button>
             </div>
-
-            <c-onb-page-header title={title} rich-desc="true">
-                <span slot="desc"><span class="mono">{srNo}</span> · <c-onb-badge status={app.status} stage={app.stage}></c-onb-badge><template lwc:if={submittedOn}> · Submitted {submittedOn}</template></span>
-                <span slot="actions" style="display:contents">
-                    <c-onb-linked-requests lwc:if={linked} vm={linked}></c-onb-linked-requests>
-                </span>
-            </c-onb-page-header>
 
             <div lwc:if={correctionNote} class="alert alert--warning" style="margin-bottom:16px"><c-onb-icon name="flag"></c-onb-icon>
                 <div><div class="alert__title">{correctionNote.title}</div>{correctionNote.text}</div></div>
 
             <div class="sr-layout">
-                <aside class="stepper" aria-label="Request progress"><c-onb-stepper vm={stepper}></c-onb-stepper></aside>
+                <aside class="stepper" aria-label="Request progress"><c-onb-stepper vm={stepper} hide-identity></c-onb-stepper></aside>
                 <div class="sr-content">
                     <c-onb-stepper vm={stepper} compact="true"></c-onb-stepper>
                     <div tabindex="-1" lwc:ref="step">
                         <c-onb-step-header vm={stepHeader}></c-onb-step-header>
                         <c-onb-drivers lwc:if={isDrivers} vm={driversVm}></c-onb-drivers>
                         <c-onb-form-step lwc:elseif={isForm} step={step} values={values} errors={noErrors} nc-rows={ncRows} read-only name-approval={nameApprovalVm}></c-onb-form-step>
-                        <c-onb-officers lwc:elseif={isOfficers} officers={values.officers} role-rules={roleRules} read-only></c-onb-officers>
-                        <c-onb-ownership lwc:elseif={isShares} state={values.ownership} company-name={companyName} mode="structure" read-only officers={officersLite}></c-onb-ownership>
+                        <c-onb-officers lwc:elseif={isOfficers} officers={values.officers} role-rules={roleRules} doc-files={docFiles} read-only></c-onb-officers>
+                        <c-onb-ownership lwc:elseif={isShares} state={values.ownership} company-name={companyName} mode="structure" read-only officers={officersLite} doc-files={docFiles}></c-onb-ownership>
                         <c-onb-ubo lwc:elseif={isUbo} ownership={values.ownership} company-name={companyName} ubo-other={values.uboOther} confirmed={values.uboConfirmed}
                             read-only shares-index={sharesIndex} shares-title={sharesTitle}></c-onb-ubo>
-                        <c-onb-documents lwc:elseif={isDocuments} step={step} uploads={values.uploads} generated={noDocs} read-only company-name={companyName}></c-onb-documents>
+                        <c-onb-documents lwc:elseif={isDocuments} step={step} uploads={values.uploads} generated={noDocs} read-only company-name={companyName} doc-files={docFiles}></c-onb-documents>
                         <c-onb-doc-generation lwc:elseif={isDocGen} vm={docGenVm}></c-onb-doc-generation>
                         <c-onb-review lwc:elseif={isReview} blocks={reviewBlocks} tally={tally} rows={readinessRows} values={values} shares={shareSummary} ubo={uboSummary}
                             generated-count={generatedCount} read-only></c-onb-review>

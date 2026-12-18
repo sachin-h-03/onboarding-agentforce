@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Company_Name__c</fullName>
+    <description>Name of the proposed company as the portal shows it: the approved English name, else the first proposed name, else the branch name. Set by OnbRequestHeader on every save; do not edit.</description>
+    <inlineHelpText>Set automatically from the application.</inlineHelpText>
+    <label>Company Name</label>
+    <length>255</length>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+</CustomField>

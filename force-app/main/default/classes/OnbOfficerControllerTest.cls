@@ -276,4 +276,22 @@ private class OnbOfficerControllerTest {
         OnbPortalController.saveRequest(r.Id, null, JSON.serialize(s), null, null);
         Assert.areEqual('NER fee paid', [SELECT Text__c FROM Application_History__c WHERE Service_Request__c = :r.Id].Text__c);
     }
+
+    @IsTest
+    static void listsUploadedFilesForTheRecordPage() {
+        Service_Request__c r = app('Under review', 1);
+        ContentVersion cv = new ContentVersion(Title = 'Passport', PathOnClient = 'passport.jpg', VersionData = Blob.valueOf('x'), FirstPublishLocationId = r.Id);
+        insert cv;
+        Id cdId = [SELECT ContentDocumentId FROM ContentVersion WHERE Id = :cv.Id].ContentDocumentId;
+        Application_Document__c withFile = new Application_Document__c(Service_Request__c = r.Id, Requirement_Key__c = 'passport', Stage__c = 1, Status__c = 'Extracted',
+            Extracted_Json__c = JSON.serialize(new Map<String, Object>{ 'kind' => 'passport', 'fileName' => 'passport.jpg', 'contentDocumentId' => cdId }));
+        Application_Document__c noFile = new Application_Document__c(Service_Request__c = r.Id, Requirement_Key__c = 'lease', Stage__c = 2, Status__c = 'Uploaded');
+        insert new List<Application_Document__c>{ withFile, noFile };
+
+        List<OnbOfficerController.DocumentFile> files = OnbOfficerController.getDocumentFiles(r.Id);
+        Assert.areEqual(1, files.size(), 'only documents with a stored file are listed');
+        Assert.areEqual(String.valueOf(withFile.Id), files[0].documentId);
+        Assert.areEqual(String.valueOf(cdId), files[0].contentDocumentId);
+        Assert.areEqual('passport.jpg', files[0].fileName);
+    }
 }

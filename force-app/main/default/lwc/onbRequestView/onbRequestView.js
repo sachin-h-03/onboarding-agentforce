@@ -1,10 +1,12 @@
 import { LightningElement, api, wire } from 'lwc';
+import { NavigationMixin } from 'lightning/navigation';
 import { loadStyle } from 'lightning/platformResourceLoader';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { getRecord, getFieldValue } from 'lightning/uiRecordApi';
 import ONBOARDING_ASSETS from '@salesforce/resourceUrl/onboardingAssets';
 import LAST_MODIFIED from '@salesforce/schema/Service_Request__c.LastModifiedDate';
 import getApplication from '@salesforce/apex/OnbOfficerController.getApplication';
+import getDocumentFiles from '@salesforce/apex/OnbOfficerController.getDocumentFiles';
 import store from 'c/onbStore';
 import { Journey } from 'c/onbEngine';
 import { stepperVm, stepHeaderVm, actionsVm, driversVm, reviewBlocks } from 'c/onbViewModels';
@@ -23,7 +25,7 @@ const TOAST_VARIANT = { success: 'success', info: 'info', warning: 'warning', er
  * Decisions (return for correction, approve) stay on the Review tab (c-onb-officer-review); when one is saved the
  * record changes and this view reloads.
  */
-export default class OnbRequestView extends LightningElement {
+export default class OnbRequestView extends NavigationMixin(LightningElement) {
     @api recordId;
 
     j = null;
@@ -32,6 +34,7 @@ export default class OnbRequestView extends LightningElement {
     error = '';
     version = 0;
     lrOpen = null;
+    docFiles = {}; // Application_Document__c id -> { contentDocumentId, fileName, kind }
     _seenModified;
 
     connectedCallback() {
@@ -50,8 +53,16 @@ export default class OnbRequestView extends LightningElement {
     }
 
     load() {
-        return getApplication({ requestId: this.recordId })
-            .then((rec) => { this.error = ''; this.show(rec); })
+        // the files are extra: if they can't be listed, the application still shows (without file links)
+        const files = getDocumentFiles({ requestId: this.recordId }).catch(() => []);
+        return Promise.all([getApplication({ requestId: this.recordId }), files])
+            .then(([rec, list]) => {
+                this.error = '';
+                const map = {};
+                (list || []).forEach((f) => { map[f.documentId] = f; });
+                this.docFiles = map;
+                this.show(rec);
+            })
             .catch((e) => { this.error = this.messageOf(e, 'The application could not be loaded.'); });
     }
     show(rec) {
@@ -74,9 +85,7 @@ export default class OnbRequestView extends LightningElement {
     get hasJourney() { return !!this.j; }
     get S() { void this.version; return this.j ? this.j.S : {}; }
     get app() { void this.version; return this.S.req || {}; }
-    get srNo() { return this.j ? this.j.srNo() : ''; }
     get title() { return (this.j && this.j.companyName()) || this.app.applicant || (this.S.def && this.S.def.title) || ''; }
-    get submittedOn() { return this.app.submittedOn ? fmtDate(this.app.submittedOn) : ''; }
     /** The applicant is correcting: this view shows what was submitted, the open items are on the Review tab */
     get correctionNote() {
         const a = this.app, c = a.correction;
@@ -152,9 +161,14 @@ export default class OnbRequestView extends LightningElement {
             case 'dg-goto': case 'ntr-goto': this.lrOpen = null; this.goTo(j.indexOfType('doc-generation')); break;
             case 'lr-view': this.lrOpen = d.key; this.bump(); break;
             case 'lr-close': this.lrOpen = null; this.bump(); break;
+            case 'file-preview': this.previewFile(d.contentDocumentId); break;
             case 'download': if (d.name) download(String(d.name).replace(/\W+/g, '_') + '.txt', d.name + '\n' + this.title + ' (demonstration placeholder)'); break;
             default: break; // edits, uploads, submissions: not possible here
         }
+    }
+    previewFile(contentDocumentId) {
+        if (!contentDocumentId) return;
+        this[NavigationMixin.Navigate]({ type: 'standard__namedPage', attributes: { pageName: 'filePreview' }, state: { selectedRecordId: contentDocumentId } });
     }
     goTo(i) {
         if (!this.j || i === undefined || i === null || !this.j.goTo(i)) return;

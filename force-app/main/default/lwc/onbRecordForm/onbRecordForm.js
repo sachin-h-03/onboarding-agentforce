@@ -4,13 +4,16 @@ import { focusKey } from 'c/onbUtils';
 
 /**
  * c-onb-record-form - modal form from field configuration (prototype formModal()).
- * @api title, fields, values (initial), saveLabel
+ * @api title, fields, values (initial), saveLabel, error (shown above the fields)
+ * @api patch(values) - merge values into the form (e.g. read from a passport) without losing what was typed
+ * slot "top" - content above the fields (e.g. c-onb-passport-reader)
  * fires: save { values }, close
  */
 export default class OnbRecordForm extends LightningElement {
     @api title = '';
     @api fields = [];
     @api saveLabel = 'Save';
+    @api error = '';
 
     vals = {};
     showErrors = false;
@@ -18,6 +21,9 @@ export default class OnbRecordForm extends LightningElement {
     @api
     get values() { return this.vals; }
     set values(v) { this.vals = JSON.parse(JSON.stringify(v || {})); }
+
+    @api
+    patch(values) { this.vals = { ...this.vals, ...JSON.parse(JSON.stringify(values || {})) }; }
 
     get errors() { return this.showErrors ? validateFields(this.fields || [], this.vals) : {}; }
     get items() { const e = this.errors; return (this.fields || []).map((f) => ({ key: f.name, field: f, error: e[f.name] || '' })); }

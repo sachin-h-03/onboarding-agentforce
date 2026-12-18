@@ -13,8 +13,8 @@
         </div>
     </template>
     <template lwc:else>
-        <div class="stepper__head"><div class="eyebrow">{vm.eyebrow}</div><div class="stepper__service">{vm.service}</div>
-            <div class="stepper__ref"><span>{vm.refLabel} <strong class="mono" style="color:var(--text)">{vm.ref}</strong></span><c-onb-badge status={vm.status} stage={vm.stage}></c-onb-badge></div>
+        <div class="stepper__head"><template lwc:if={showIdentity}><div class="eyebrow">{vm.eyebrow}</div><div class="stepper__service">{vm.service}</div>
+            <div class="stepper__ref"><span>{vm.refLabel} <strong class="mono" style="color:var(--text)">{vm.ref}</strong></span><c-onb-badge status={vm.status} stage={vm.stage}></c-onb-badge></div></template>
             <div class="stepper__progress"><div class="stepper__progress-text"><span>{vm.progressText}</span><span>{vm.pctText}</span></div>
                 <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax={vm.valuemax} aria-valuenow={vm.valuenow} aria-label={vm.progressLabel}><div class="progress__bar" style={vm.barStyle}></div></div>
                 <template lwc:if={vm.showTally}>

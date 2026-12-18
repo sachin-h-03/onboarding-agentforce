@@ -2,72 +2,11 @@ import { LightningElement, api } from 'lwc';
 import { Model, CID, THRESH, fp, fmtN, LISTS, SCHEMA, optionsOf, shown, missingFields } from 'c/onbOwnershipModel';
 import { fire, toast, registerFocusTargets, debounce, lockScroll, unlockScroll } from 'c/onbUtils';
 import { readDocument, realRequestId } from 'c/onbAiFiles';
+import { PP_STAGES, PP_FIELDS, PP_SCENARIOS, readPassport, fromReadResult, scenarioFromFile, mrzLines, rejectReason } from 'c/onbPassport';
 
 const num = (x) => Number(x) || 0;
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const cx = (...a) => a.filter(Boolean).join(' ');
-
-/* ------------------------------------------------------------------ */
-/* Passport reader (IDP), same flow as the visa services design:       */
-/* upload → read → fill → customer checks → add rest.                  */
-/* On a real request the passport is read by AI in Salesforce (P4,     */
-/* c/onbAiFiles → Onb_Read_Document); elsewhere (sample data, static   */
-/* build) the reading is simulated with the demo scenarios below.      */
-/* ------------------------------------------------------------------ */
-const MOCK_TODAY = '2026-12-07';
-const PP_STAGES = ['Uploading', 'Reading', 'Extracting details', 'Checking'];
-const PP_FIELDS = [ // form field ← passport line (order = how they appear on the data page)
-    { k: 'lastName', label: 'Surname' }, { k: 'firstName', label: 'Given names' }, { k: 'nationality', label: 'Nationality' },
-    { k: 'dob', label: 'Date of birth' }, { k: 'passport', label: 'Passport No.' }, { k: 'passportExpiry', label: 'Date of expiry' }
-];
-const PP_PERSON = { lastName: 'SHARMA', firstName: 'PRIYA', nationality: 'INDIAN', dob: '1988-11-23', passport: 'Z4821937', passportExpiry: '2031-08-14' };
-const PP_SCENARIOS = [
-    { id: 'clear', label: 'Clear scan', tone: 'positive' },
-    { id: 'check', label: 'Hard-to-read name', tone: 'negative' },
-    { id: 'expired', label: 'Expired passport', tone: 'negative' },
-    { id: 'unreadable', label: 'Unreadable photo', tone: 'negative' }
-];
-const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-const ppDate = (iso) => { const p = String(iso || '').split('-'); return p.length === 3 ? p[2] + ' ' + MON[+p[1] - 1] + ' ' + p[0] : iso; };
-const titleCase = (s) => String(s || '').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
-const NATIONALITY = {
-    INDIAN: 'India', PAKISTANI: 'Pakistan', BANGLADESHI: 'Bangladesh', 'SRI LANKAN': 'Sri Lanka', NEPALESE: 'Nepal', FILIPINO: 'Philippines',
-    EMIRATI: 'United Arab Emirates', SAUDI: 'Saudi Arabia', 'SAUDI ARABIAN': 'Saudi Arabia', OMANI: 'Oman', KUWAITI: 'Kuwait', BAHRAINI: 'Bahrain', QATARI: 'Qatar',
-    EGYPTIAN: 'Egypt', JORDANIAN: 'Jordan', LEBANESE: 'Lebanon', SYRIAN: 'Syria', IRAQI: 'Iraq', IRANIAN: 'Iran', TURKISH: 'Turkey', MOROCCAN: 'Morocco', TUNISIAN: 'Tunisia', SUDANESE: 'Sudan',
-    BRITISH: 'United Kingdom', IRISH: 'Ireland', FRENCH: 'France', GERMAN: 'Germany', ITALIAN: 'Italy', SPANISH: 'Spain', DUTCH: 'Netherlands', RUSSIAN: 'Russia', SWISS: 'Switzerland',
-    AMERICAN: 'United States', CANADIAN: 'Canada', AUSTRALIAN: 'Australia', 'NEW ZEALANDER': 'New Zealand', 'SOUTH AFRICAN': 'South Africa', NIGERIAN: 'Nigeria', KENYAN: 'Kenya',
-    CHINESE: 'China', TAIWANESE: 'Taiwan', JAPANESE: 'Japan', KOREAN: 'South Korea', SINGAPOREAN: 'Singapore', MALAYSIAN: 'Malaysia', INDONESIAN: 'Indonesia', THAI: 'Thailand'
-};
-const PP_REAL_LOW = 0.85; // below this confidence a value read by AI is marked "Please check"
-const nationalityOf = (raw) => { const k = String(raw || '').toUpperCase().trim(); return NATIONALITY[k] || NATIONALITY[k.replace(/ CITIZEN$/, '')] || titleCase(raw); };
-/** Simulated OCR result: { fields: { k: { value (form), raw (printed), low } }, warning } */
-function readPassport(scn) {
-    const P = { ...PP_PERSON }, low = {};
-    if (scn === 'unreadable') return { fields: {}, warning: { kind: 'warning', title: 'We couldn’t read this passport', text: 'The photo is too dark or blurred. Retake it in good light with the whole data page visible, or enter the details yourself.' } };
-    if (scn === 'check') { P.lastName = 'SHARNA'; low.lastName = true; low.dob = true; }
-    if (scn === 'expired') { P.passport = 'K7654321'; P.passportExpiry = '2024-02-10'; }
-    const fields = {};
-    PP_FIELDS.forEach((f) => {
-        const raw = P[f.k];
-        const value = f.k === 'firstName' || f.k === 'lastName' ? titleCase(raw) : f.k === 'nationality' ? NATIONALITY[raw] || titleCase(raw) : raw;
-        fields[f.k] = { value, raw: f.k === 'dob' || f.k === 'passportExpiry' ? ppDate(raw) : raw, low: !!low[f.k] };
-    });
-    const warning = P.passportExpiry < MOCK_TODAY
-        ? { kind: 'danger', title: 'This passport expired on ' + ppDate(P.passportExpiry), text: 'Upload the owner’s current, valid passport. An expired passport can’t be accepted.', blocking: true } : null;
-    return { fields, warning };
-}
-function scenarioFromFile(name) {
-    const n = String(name || '').toLowerCase();
-    if (/expired|old/.test(n)) return 'expired';
-    if (/dark|unread/.test(n)) return 'unreadable';
-    if (/blur|glare|check/.test(n)) return 'check';
-    return 'clear';
-}
-function mrzLines(f) {
-    const pad = (s, n) => (s + '<'.repeat(n)).slice(0, n);
-    const v = (k) => String((f[k] && f[k].raw) || '').toUpperCase().replace(/[^A-Z0-9]/g, '<');
-    return [pad('P<IND' + v('lastName') + '<<' + v('firstName'), 44), pad(v('passport') + '<0IND' + (f.dob ? '881123' : '') + '2F' + (f.passportExpiry ? '310814' : ''), 44)];
-}
 
 /**
  * c-onb-ownership - share capital register + multi-level ownership structure
@@ -78,6 +17,8 @@ function mrzLines(f) {
  * @api mode         'structure' (Share Capital step) | 'ubo' (read-only chain on the UBO step)
  * @api readOnly
  * @api officers     [{ name, roles, nationality, passport, email }] - pre-fill owners
+ * @api docFiles     Salesforce record page only: stored files by Application_Document__c id - an individual owner's
+ *                   passport copy (d.passportDocId) shows in the details panel and opens in the file preview
  * fires onbaction: ownership { state } after every change
  */
 export default class OnbOwnership extends LightningElement {
@@ -85,6 +26,7 @@ export default class OnbOwnership extends LightningElement {
     @api mode = 'structure';
     @api readOnly = false;
     @api officers = [];
+    @api docFiles = null;
 
     model = new Model(null, 'Proposed company');
     rev = 0;
@@ -296,6 +238,7 @@ export default class OnbOwnership extends LightningElement {
             kindText: n.kind === 'company' ? 'Free zone company' : n.kind === 'corporate' ? 'Corporate shareholder / owner' : 'Individual shareholder / owner',
             showPending: n.kind !== 'company', pendingCls: 'alert ' + (pc ? 'alert--warning' : 'alert--success'), pendingIcon: pc ? 'alert-triangle' : 'check-circle',
             pendingText: pc ? pc + ' required field(s) pending' : 'All required details complete',
+            file: this.passportFile(n),
             showOwners: n.kind !== 'individual', canEdit: !this.ro, canAdd: !this.ro && n.kind !== 'individual', canMove: !this.ro && n.kind !== 'company' };
         if (n.kind !== 'individual') {
             const t = m.sumKids(n.id), ok = Math.abs(t - 100) < 0.001, ex = m.isExempt(n);
@@ -304,6 +247,18 @@ export default class OnbOwnership extends LightningElement {
             out.ownersText = ex ? 'Exempt from look-through (listed / government owned)' : ok ? 'Owners total 100%' : t ? 'Owners total ' + fp(t) + ' - ' + fp(100 - t) + ' unallocated' : n.kind === 'company' ? 'No shareholders yet' : 'No owners declared yet';
         }
         return out;
+    }
+
+    /** An individual owner's stored passport copy, on the record page only: { name, contentDocumentId } or { name, missing } */
+    passportFile(n) {
+        if (!this.docFiles || n.kind !== 'individual') return null;
+        const d = n.d || {}, f = d.passportDocId ? this.docFiles[d.passportDocId] : null;
+        if (f) return { name: f.fileName || d.passportDoc || 'Passport', contentDocumentId: f.contentDocumentId, label: 'Open passport copy of ' + n.name };
+        return { name: d.passportDoc ? d.passportDoc + ' (not stored in Salesforce)' : 'Not uploaded', missing: true };
+    }
+    handleOpenFile(e) {
+        const id = e.currentTarget.dataset.doc;
+        if (id) fire(this, 'file-preview', { contentDocumentId: id });
     }
 
     get checks() {
@@ -588,8 +543,8 @@ export default class OnbOwnership extends LightningElement {
     ppOver(e) { e.preventDefault(); const o = this.owner; if (o && !o.draft.idp.over) { o.draft.idp.over = true; this.owner = { ...o }; } }
     ppLeave() { const o = this.owner; if (o && o.draft.idp.over) { o.draft.idp.over = false; this.owner = { ...o }; } }
     ppFromFile(dr, file) {
-        const okType = /\.(pdf|jpe?g|png)$/i.test(file.name), mb = file.size / 1048576;
-        if (!okType || mb > 10) { dr.idp = { phase: 'idle', reject: !okType ? file.name + ' is not a PDF, JPG or PNG file.' : file.name + ' is larger than 10 MB.' }; this.owner = { ...this.owner }; return; }
+        const reject = rejectReason(file), mb = file.size / 1048576;
+        if (reject) { dr.idp = { phase: 'idle', reject }; this.owner = { ...this.owner }; return; }
         if (realRequestId()) { this.ppReadReal(dr, file, mb); return; }
         this.ppStart(dr, scenarioFromFile(file.name), { name: file.name, size: mb });
     }
@@ -621,31 +576,11 @@ export default class OnbOwnership extends LightningElement {
             });
     }
     ppApplyReal(dr, idp, res) {
-        const fields = {}, src = {}, got = res.fields || {};
-        PP_FIELDS.forEach((f) => {
-            const r = got[f.k];
-            if (!r || !r.value) return;
-            const raw = String(r.value).trim();
-            const value = f.k === 'firstName' || f.k === 'lastName' ? titleCase(raw) : f.k === 'nationality' ? nationalityOf(raw) : raw;
-            const low = Number(r.confidence) < PP_REAL_LOW;
-            fields[f.k] = { value, raw: f.k === 'dob' || f.k === 'passportExpiry' ? ppDate(raw) : raw, low };
-            dr.d[f.k] = value;
-            src[f.k] = low ? 'check' : 'filled';
-        });
-        let warning = null;
-        const checks = res.checks || [];
-        const block = checks.find((c) => c.blocking);
-        if (res.error) {
-            warning = { kind: 'warning', title: 'We couldn’t read this passport automatically', text: 'Enter the details yourself, or upload a sharper photo of the data page. (' + res.error + ')' };
-        } else if (block) {
-            warning = { kind: 'danger', title: block.code === 'EXPIRED' ? 'This passport has expired' : 'This doesn’t look like a passport', text: block.text, blocking: true };
-        } else {
-            const warn = checks.filter((c) => c.severity === 'warning');
-            if (warn.length) warning = { kind: 'warning', title: warn[0].code === 'NAME_MISMATCH' ? 'Check the name' : 'Check this passport', text: warn.map((c) => c.text).join(' ') };
-        }
-        if (res.documentId && !res.error) dr.d.passportDocId = res.documentId;
-        Object.assign(idp, { phase: 'done', stage: PP_STAGES.length, fields, warning, src, docId: res.documentId || '',
-            issues: (res.issues || []).slice(0, 3), view: !!warning || Object.values(src).includes('check') });
+        const r = fromReadResult(res), fields = r.fields, src = r.src, warning = r.warning;
+        Object.keys(fields).forEach((k) => { dr.d[k] = fields[k].value; });
+        if (r.docId) dr.d.passportDocId = r.docId;
+        Object.assign(idp, { phase: 'done', stage: PP_STAGES.length, fields, warning, src, docId: r.docId,
+            issues: r.issues, view: !!warning || Object.values(src).includes('check') });
         this.owner = { ...this.owner };
         const n = Object.keys(src).length;
         if (n) toast(this, n + ' details read from the passport', 'Check them against the passport, then add the remaining details.', 'info');
@@ -668,7 +603,7 @@ export default class OnbOwnership extends LightningElement {
         setTimeout(tick, 550);
     }
     ppApply(dr) {
-        const r = readPassport(dr.idp.scenario), src = {};
+        const r = readPassport(dr.idp.scenario, 'owner'), src = {};
         Object.keys(r.fields).forEach((k) => { dr.d[k] = r.fields[k].value; src[k] = r.fields[k].low ? 'check' : 'filled'; });
         Object.assign(dr.idp, { phase: 'done', fields: r.fields, warning: r.warning, src, view: !!r.warning || Object.values(src).includes('check') });
         const n = Object.keys(src).length;

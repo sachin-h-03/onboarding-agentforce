@@ -47,6 +47,45 @@ public with sharing class OnbOfficerController {
      * @param correctionJson for return: { stage, dueBy, officer, summary, items: [{ step, title, comment, scope, fields, docs, record }] }
      * @param baseVersion    the version the officer was looking at (PortalRequest.version)
      */
+    public class DocumentFile {
+        @AuraEnabled public String documentId; // Application_Document__c: what the portal keeps on the record (passportDocId, aiDocId)
+        @AuraEnabled public String contentDocumentId;
+        @AuraEnabled public String kind;
+        @AuraEnabled public String fileName;
+        @AuraEnabled public String status;
+    }
+
+    /**
+     * The files the applicant uploaded to this request in Salesforce (passports, and Stage 2 documents read by AI),
+     * so the record page can show them on the officer, owner or document they belong to and open them.
+     */
+    @AuraEnabled
+    public static List<DocumentFile> getDocumentFiles(Id requestId) {
+        checkAccess(requestId);
+        List<DocumentFile> out = new List<DocumentFile>();
+        for (Application_Document__c d : [
+            SELECT Id, Requirement_Key__c, Status__c, Extracted_Json__c
+            FROM Application_Document__c
+            WHERE Service_Request__c = :requestId
+            WITH SYSTEM_MODE
+            ORDER BY CreatedDate
+        ]) {
+            Map<String, Object> meta = OnbAi.obj(OnbDocumentReader.parseQuietly(d.Extracted_Json__c));
+            String cdId = OnbAi.text(meta.get('contentDocumentId'));
+            if (String.isBlank(cdId)) {
+                continue;
+            }
+            DocumentFile f = new DocumentFile();
+            f.documentId = d.Id;
+            f.contentDocumentId = cdId;
+            f.kind = d.Requirement_Key__c;
+            f.fileName = OnbAi.text(meta.get('fileName'));
+            f.status = d.Status__c;
+            out.add(f);
+        }
+        return out;
+    }
+
     /** The journey the application was submitted with (the current one when it has none), as JSON. */
     @AuraEnabled
     public static String getJourney(Id requestId) {

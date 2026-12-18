@@ -109,6 +109,9 @@
                             <template for:each={panel.kv} for:item="k"><div key={k.key} class="own-kv"><span>{k.label}</span><strong class={k.cls}>{k.value}</strong></div></template>
                             <div lwc:if={panel.shareInput} class="own-kv"><span>Share in parent</span><span class="own-share-in"><input class="input" type="number" min="0" max="100" step="any" value={panel.share} data-id={panel.id} aria-label="Share in parent (%)" onchange={handleShareInput}>%</span></div>
                             <template for:each={panel.tail} for:item="k"><div key={k.key} class="own-kv"><span>{k.label}</span><strong class={k.cls}>{k.value}</strong></div></template>
+                            <div lwc:if={panel.file} class="own-kv"><span>Passport copy</span>
+                                <button lwc:if={panel.file.contentDocumentId} type="button" class="btn btn-link btn-sm officer-card__file" data-doc={panel.file.contentDocumentId} aria-label={panel.file.label} onclick={handleOpenFile}><c-onb-icon name="file-check" size="sm"></c-onb-icon>{panel.file.name}</button>
+                                <strong lwc:else class="text-faint">{panel.file.name}</strong></div>
                         </div>
                         <div lwc:if={panel.showPending} class={panel.pendingCls} style="margin-top:12px"><c-onb-icon name={panel.pendingIcon}></c-onb-icon><div>{panel.pendingText}</div></div>
                         <div lwc:if={panel.showOwners} class={panel.ownersCls} style="margin-top:8px"><c-onb-icon name={panel.ownersIcon}></c-onb-icon><div>{panel.ownersText}</div></div>

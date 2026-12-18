@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Service_Name__c</fullName>
+    <description>Name of the service (Onb_Service__mdt.Service_Name__c for Service_Code__c), e.g. Company Registration. Set by OnbRequestHeader on every save; do not edit.</description>
+    <inlineHelpText>Set automatically from the service code.</inlineHelpText>
+    <label>Service</label>
+    <length>255</length>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+</CustomField>

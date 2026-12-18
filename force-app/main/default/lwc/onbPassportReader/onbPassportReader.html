@@ -1,0 +1,51 @@
+<template>
+    <section class="pp" aria-label="Passport" onclick={handleClick}>
+        <template lwc:if={vm.idle}>
+            <div class={vm.dropCls} data-pp-pick="" ondragover={handleOver} ondragleave={handleLeave} ondrop={handleDrop}>
+                <span class="pp-drop__icon"><c-onb-icon name="passport"></c-onb-icon></span>
+                <span class="pp-drop__text"><strong>Start with the passport</strong>
+                    <span>{vm.intro}</span></span>
+                <button type="button" class="btn btn-primary btn-sm pp-drop__btn" data-pp-pick=""><c-onb-icon name="upload" size="sm"></c-onb-icon>Upload passport</button>
+            </div>
+            <p lwc:if={vm.reject} class="error-msg" style="margin-top:8px"><c-onb-icon name="alert"></c-onb-icon><span>{vm.reject} Upload a PDF, JPG or PNG up to 10 MB.</span></p>
+            <div class="pp-alt">
+                <span class="text-xs text-muted">PDF, JPG or PNG · max 10 MB</span>
+                <button type="button" class="btn btn-link btn-sm" data-pp-manual="">Enter details manually instead</button>
+            </div>
+            <div lwc:if={vm.showDemo} class="pp-lab"><span class="pp-lab__t"><c-onb-icon name="sparkle" size="sm"></c-onb-icon>Demo - try a sample passport:</span>
+                <template for:each={vm.scenarios} for:item="sc"><button key={sc.key} type="button" class={sc.cls} data-pp-scenario={sc.id}>{sc.label}</button></template></div>
+        </template>
+        <div lwc:elseif={vm.manual} class="pp-manual"><c-onb-icon name="edit" size="sm"></c-onb-icon><span>Entering details manually.</span>
+            <button type="button" class="btn btn-link btn-sm" data-pp-upload="">Upload a passport instead</button></div>
+        <div lwc:elseif={vm.reading} class="pp-card is-reading">
+            <div class="pp-file"><span class="pp-file__icon"><c-onb-icon name="file-text"></c-onb-icon></span>
+                <div class="grow"><div class="pp-file__name">{vm.file}</div><div class="text-xs text-muted">{vm.size} · reading the passport…</div></div></div>
+            <ol class="pp-track"><template for:each={vm.track} for:item="t"><li key={t.key} class={t.cls}>{t.label}</li></template></ol>
+        </div>
+        <div lwc:elseif={vm.done} class={vm.cardCls}>
+            <div class="pp-file"><span class="pp-file__icon"><c-onb-icon name="passport"></c-onb-icon></span>
+                <div class="grow"><div class="pp-file__name">{vm.headline} <span class="pp-file__fn">· {vm.file}</span></div>
+                    <div class="pp-file__sum">{vm.summary}<template lwc:if={vm.real}> · <span class="pp-ai"><c-onb-icon name="sparkle" size="sm"></c-onb-icon>Read by AI - check each value</span></template></div></div>
+                <div class="pp-file__acts">
+                    <button lwc:if={vm.canView} type="button" class="btn btn-ghost btn-sm" data-pp-view=""><c-onb-icon name="eye" size="sm"></c-onb-icon>{vm.viewLabel}</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-pp-pick=""><c-onb-icon name="refresh" size="sm"></c-onb-icon>Replace</button>
+                    <button type="button" class="btn btn-ghost btn-sm btn-icon" data-pp-remove="" aria-label="Remove passport"><c-onb-icon name="trash" size="sm"></c-onb-icon></button></div></div>
+            <div lwc:if={vm.warning} class={vm.warning.cls} role="alert"><c-onb-icon name="alert"></c-onb-icon>
+                <div><div class="alert__title">{vm.warning.title}</div>{vm.warning.text}
+                    <div class="pp-warn__acts"><button type="button" class="btn btn-secondary btn-sm" data-pp-pick=""><c-onb-icon name="upload" size="sm"></c-onb-icon>Upload another passport</button></div></div></div>
+            <div lwc:if={vm.view} class={vm.sheetCls} aria-label="Passport as read">
+                <img lwc:if={vm.photo} class="pp-photo" src={vm.photo} alt="The uploaded passport">
+                <div class="pp-sheet__head"><span>{vm.sheetTitle}</span><strong>P</strong></div>
+                <div class="pp-sheet__id"><span class="pp-sheet__face" aria-hidden="true"></span>
+                    <dl class="pp-sheet__grid"><template for:each={vm.sheet} for:item="r"><div key={r.key}><dt>{r.label}</dt>
+                        <dd class={r.cls}>{r.value}<button lwc:if={r.needsCheck} type="button" class="btn btn-link btn-sm pp-meta__ok" data-pp-confirm={r.key} aria-label={r.confirmLabel}><c-onb-icon name="check" size="sm"></c-onb-icon>Confirm</button></dd></div></template></dl></div>
+                <div lwc:if={vm.mrz.length} class="pp-mrz"><template for:each={vm.mrz} for:item="m"><div key={m.key}>{m.text}</div></template></div>
+            </div>
+            <ul lwc:if={vm.hasIssues} class="pp-ai-issues"><template for:each={vm.issues} for:item="x"><li key={x.key}>{x.text}</li></template></ul>
+            <div lwc:if={vm.showConfirmAll} class="pp-confirm"><c-onb-icon name="info" size="sm"></c-onb-icon>
+                <span class="grow">Check the details below against the passport, then add the email and mobile number.</span>
+                <button type="button" class="btn btn-secondary btn-sm" data-pp-confirm-all=""><c-onb-icon name="check" size="sm"></c-onb-icon>{vm.confirmAllLabel}</button></div>
+        </div>
+        <input type="file" class="pp-input" accept=".pdf,.jpg,.jpeg,.png" data-pp-file="" tabindex="-1" aria-hidden="true" onchange={handleFile}>
+    </section>
+</template>

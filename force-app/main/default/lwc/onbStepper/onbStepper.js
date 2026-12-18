@@ -3,12 +3,15 @@ import { fire } from 'c/onbUtils';
 
 /**
  * c-onb-stepper (prototype renderStepper). Vertical stepper, or the compact mobile progress ring.
- * @api vm from c/onbViewModels.stepperVm, compact (boolean)
+ * @api vm from c/onbViewModels.stepperVm, compact (boolean),
+ *      hideIdentity (boolean) - leave out the service name, request number and status (Lightning record page: they are in the highlights panel)
  * fires onbaction: goto {index}, checklist, sheet, view-full
  */
 export default class OnbStepper extends LightningElement {
     @api vm = { items: [], compact: {} };
     @api compact = false;
+    @api hideIdentity = false;
+    get showIdentity() { return !this.hideIdentity; }
 
     /* keep the current step visible inside the stepper's own scroll area (never scroll the page) */
     renderedCallback() {

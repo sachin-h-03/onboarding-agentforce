@@ -5,6 +5,7 @@ import { toast, download } from 'c/onbUtils';
 /**
  * c-onb-documents - documents step (prototype renderDocuments / mountUploads).
  * @api step (uploads[], corrContext[]), uploads (values: { key: files[] }), generated [names], readOnly, showErrors, companyName
+ * @api docFiles  Salesforce record page only: stored files by Application_Document__c id (see c-onb-document-upload)
  */
 export default class OnbDocuments extends LightningElement {
     @api step = {};
@@ -13,6 +14,7 @@ export default class OnbDocuments extends LightningElement {
     @api readOnly = false;
     @api showErrors = false;
     @api companyName = '';
+    @api docFiles = null;
 
     demoNote = INFO.demoUploads;
 

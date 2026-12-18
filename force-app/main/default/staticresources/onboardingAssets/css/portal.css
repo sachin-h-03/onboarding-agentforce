@@ -1139,6 +1139,7 @@ button.stat-tile:hover { border-color: var(--border-strong); box-shadow: var(--s
 .role-pill.is-key { background: var(--brand-red-tint); color: var(--brand-red); font-weight: var(--fw-medium); }
 .officer-card__facts { margin: auto 0 0; padding: var(--sp-3) var(--sp-5) var(--sp-4); display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--sp-3) var(--sp-4); background: #FCFBF9; border-top: 1px solid var(--border); }
 .officer-card__facts .is-wide { grid-column: 1 / -1; }
+.officer-card__file { padding: 0; gap: 6px; text-align: left; overflow-wrap: anywhere; }
 .officer-card__facts dt { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-faint); margin-bottom: 2px; }
 .officer-card__facts dd { margin: 0; font-size: var(--fs-sm); color: var(--text); overflow-wrap: anywhere; }
 @media (max-width: 767px) { .officer-grid { padding-inline: var(--sp-4); grid-template-columns: 1fr; } }

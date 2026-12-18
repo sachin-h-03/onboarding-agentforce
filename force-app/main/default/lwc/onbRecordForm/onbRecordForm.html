@@ -1,5 +1,7 @@
 <template>
     <c-onb-modal title={title} size="lg" actions={actions} onclose={handleClose} onmodalaction={handleSave}>
+        <div lwc:if={error} class="alert alert--danger" role="alert" style="margin-bottom:16px"><c-onb-icon name="alert"></c-onb-icon><div>{error}</div></div>
+        <slot name="top"></slot>
         <form class="field-grid" novalidate onsubmit={preventSubmit} ononbaction={handleValue}>
             <template for:each={items} for:item="it">
                 <c-onb-field key={it.key} field={it.field} values={vals} error={it.error} prefix="m-"></c-onb-field>

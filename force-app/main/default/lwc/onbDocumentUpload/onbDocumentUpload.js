@@ -15,12 +15,15 @@ const blobs = new Map();
  * @api doc       document config { key, label, description, required, tip, template, accept, maxSizeMb }
  * @api files     [{ id, name, size, type, date, progress }]
  * @api readOnly, invalid (show "required" error), single (one file only)
+ * @api docFiles  Salesforce record page only: { Application_Document__c id: { contentDocumentId } } - a file kept in
+ *                Salesforce (f.aiDocId) opens in the file preview (fires file-preview { contentDocumentId })
  * fires onbaction: files { key, files }
  */
 export default class OnbDocumentUpload extends LightningElement {
     @api doc = {};
     @api readOnly = false;
     @api invalid = false;
+    @api docFiles = null;
     @api single = false; // true → one file only (prototype: multiple unless told otherwise)
 
     list = [];
@@ -62,13 +65,17 @@ export default class OnbDocumentUpload extends LightningElement {
     get rootCls() { return 'upload' + (this.complete ? ' is-complete' : '') + (this.showRequired || this.error ? ' has-error' : ''); }
     get statusIcon() { return this.complete ? 'check' : this.showRequired ? 'alert' : 'upload'; }
     get dropCls() { return 'dropzone' + (this.over ? ' is-over' : ''); }
+    stored(f) {
+        const d = f.aiDocId && this.docFiles ? this.docFiles[f.aiDocId] : null;
+        return d ? d.contentDocumentId : '';
+    }
     get fileRows() {
         return this.list.map((f) => ({
-            ...f, ext: (f.name.split('.').pop() || '').toUpperCase().slice(0, 4), uploading: f.progress < 100,
+            ...f, storedId: this.stored(f), ext: (f.name.split('.').pop() || '').toUpperCase().slice(0, 4), uploading: f.progress < 100,
             hasCheck: !!f.aiCheck, checkCls: 'doc-check is-' + ((f.aiCheck && f.aiCheck.state) || 'wait'), checkText: (f.aiCheck && f.aiCheck.text) || '',
             checkVals: (f.aiCheck && f.aiCheck.vals) || '',
-            meta: f.progress < 100 ? 'Uploading… ' + f.progress + '%' : fileSize(f.size) + ' · Uploaded ' + fmtDate(f.date),
-            barStyle: 'width:' + f.progress + '%', previewLabel: 'Preview ' + f.name, removeLabel: 'Remove ' + f.name
+            meta: f.progress < 100 ? 'Uploading… ' + f.progress + '%' : fileSize(f.size) + ' · Uploaded ' + fmtDate(f.date) + (this.stored(f) ? ' · Stored in Salesforce' : ''),
+            barStyle: 'width:' + f.progress + '%', previewLabel: (this.stored(f) ? 'Open ' : 'Preview ') + f.name, removeLabel: 'Remove ' + f.name
         }));
     }
 
@@ -159,6 +166,8 @@ export default class OnbDocumentUpload extends LightningElement {
     preview(e) {
         const f = this.list.find((x) => x.id === e.currentTarget.dataset.id);
         if (!f) return;
+        const storedId = this.stored(f);
+        if (storedId) { fire(this, 'file-preview', { contentDocumentId: storedId }); return; }
         const blob = blobs.get(f.id);
         let url = '';
         try { if (blob) url = URL.createObjectURL(blob); } catch (err) { url = ''; }
