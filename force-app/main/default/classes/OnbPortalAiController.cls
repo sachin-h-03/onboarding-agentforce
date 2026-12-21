@@ -5,6 +5,9 @@
  *      the application (ContentVersion linked to the Service Request) with an Application_Document__c, and a
  *      DocumentUploaded event has it read in the background (OnbAiJob -> OnbDocumentReader). The portal polls for the
  *      result and fills in the form; the applicant confirms every value.
+ *  Bulk upload  submitForSorting / getUnfiledDocuments / fileDocument / discardDocument - Stage 2: all files at once; each
+ *      is recognised and read (OnbDocumentSorter), then filed under a document the application needs, by the portal when
+ *      the match is clear and by the applicant when it is not.
  *  P6  explainReturnItem - the plain-language explanation of a returned item, written when the officer returned it
  *      (or on first request for another language).
  *
@@ -16,12 +19,14 @@ public without sharing class OnbPortalAiController {
     private static final Integer MAX_BASE64 = 4200000; // ~3 MB file: the portal shrinks photos before sending
     @TestVisible
     private static Id testNetworkId;
+    private static final Integer MAX_UNFILED = 20;
     private static final Set<String> FILE_TYPES = new Set<String>{ 'jpg', 'jpeg', 'png', 'pdf' };
 
     public class ReadResult {
         @AuraEnabled public String documentId;
         @AuraEnabled public String status; // Uploaded (still reading) | Extracted
         @AuraEnabled public Boolean done = false;
+        @AuraEnabled public String fileName;
         @AuraEnabled public String resultJson; // OnbDocumentReader result
     }
 
@@ -46,6 +51,12 @@ public without sharing class OnbPortalAiController {
         if (p == null) {
             throw new AuraHandledException('This kind of document cannot be read automatically.');
         }
+        return store(requestId, contactId, kind, p.label, kind == 'passport' ? 1 : 2, fileName, base64Data,
+            new Map<String, Object>{ 'expectedName' => String.isBlank(expectedName) ? null : expectedName.left(120) });
+    }
+
+    /** Keeps the file on the request, adds its Application_Document__c and has it read. */
+    private static Id store(Id requestId, Id contactId, String kind, String label, Integer stage, String fileName, String base64Data, Map<String, Object> extra) {
         String ext = String.isBlank(fileName) ? '' : fileName.substringAfterLast('.').toLowerCase();
         if (!FILE_TYPES.contains(ext)) {
             throw new AuraHandledException('Upload a PDF, JPG or PNG file.');
@@ -62,7 +73,7 @@ public without sharing class OnbPortalAiController {
         String safeName = fileName.replaceAll('[\\\\/:*?"<>|]', '_').left(200);
 
         ContentVersion cv = new ContentVersion(
-            Title = (p.label + ' - ' + safeName.substringBeforeLast('.')).left(255),
+            Title = (label + ' - ' + safeName.substringBeforeLast('.')).left(255),
             PathOnClient = safeName,
             VersionData = body,
             FirstPublishLocationId = requestId
@@ -74,24 +85,20 @@ public without sharing class OnbPortalAiController {
         Database.insert(cv, AccessLevel.SYSTEM_MODE);
         Id cdId = [SELECT ContentDocumentId FROM ContentVersion WHERE Id = :cv.Id WITH SYSTEM_MODE].ContentDocumentId;
 
+        Map<String, Object> meta = new Map<String, Object>{ 'kind' => kind, 'label' => label, 'fileName' => safeName, 'contentDocumentId' => cdId };
+        meta.putAll(extra);
         Application_Document__c doc = new Application_Document__c(
             Service_Request__c = requestId,
             Requirement_Key__c = kind,
-            Document_Label__c = (p.label + ' · ' + safeName).left(255),
-            Stage__c = kind == 'passport' ? 1 : 2,
+            Document_Label__c = (label + ' · ' + safeName).left(255),
+            Stage__c = stage,
             Status__c = OnbDocumentReader.STATUS_UPLOADED,
-            Extracted_Json__c = JSON.serialize(new Map<String, Object>{
-                'kind' => kind,
-                'label' => p.label,
-                'fileName' => safeName,
-                'contentDocumentId' => cdId,
-                'expectedName' => String.isBlank(expectedName) ? null : expectedName.left(120)
-            })
+            Extracted_Json__c = JSON.serialize(meta)
         );
         Database.insert(doc, AccessLevel.SYSTEM_MODE);
         OnbAiEvents.publish(requestId, OnbAiEvents.DOCUMENT_UPLOADED, doc.Id);
         OnbAuditService.save(new List<Agent_Action_Audit__c>{
-            OnbAuditService.entry('PortalUploadForReading', requestId, contactId, null, 'Success', (p.label + ': ' + safeName).left(255))
+            OnbAuditService.entry('PortalUploadForReading', requestId, contactId, null, 'Success', (label + ': ' + safeName).left(255))
         });
         return doc.Id;
     }
@@ -109,12 +116,136 @@ public without sharing class OnbPortalAiController {
             throw new AuraHandledException(OnbAccess.NOT_FOUND);
         }
         checkAccess(docs[0].Service_Request__c);
+        return shape(docs[0]);
+    }
+
+    private static ReadResult shape(Application_Document__c d) {
         ReadResult r = new ReadResult();
-        r.documentId = docs[0].Id;
-        r.status = docs[0].Status__c;
-        Map<String, Object> res = OnbAi.obj(OnbDocumentReader.parseQuietly(docs[0].Extracted_Json__c));
-        r.done = docs[0].Status__c != OnbDocumentReader.STATUS_UPLOADED || res.get('error') != null;
-        r.resultJson = r.done ? docs[0].Extracted_Json__c : null;
+        r.documentId = d.Id;
+        r.status = d.Status__c;
+        Map<String, Object> res = OnbAi.obj(OnbDocumentReader.parseQuietly(d.Extracted_Json__c));
+        r.fileName = OnbAi.text(res.get('fileName'));
+        r.done = d.Status__c != OnbDocumentReader.STATUS_UPLOADED || res.get('error') != null;
+        r.resultJson = r.done ? d.Extracted_Json__c : null;
+        return r;
+    }
+
+    /* ------------------------------------------------------------------ bulk upload (Stage 2) */
+
+    /** Keeps one of several files on the application and has it recognised and read. Returns the Application_Document__c id to poll. */
+    @AuraEnabled
+    public static String submitForSorting(Id requestId, String fileName, String base64Data) {
+        Id contactId = checkAccess(requestId);
+        openRequest(requestId);
+        if ([SELECT COUNT() FROM Application_Document__c WHERE Service_Request__c = :requestId AND Requirement_Key__c = :OnbDocumentSorter.UNFILED WITH SYSTEM_MODE] >= MAX_UNFILED) {
+            throw new AuraHandledException('Choose a document for the files already uploaded, or delete them, before adding more.');
+        }
+        return store(requestId, contactId, OnbDocumentSorter.UNFILED, 'Bulk upload', 2, fileName, base64Data, new Map<String, Object>{ 'bulk' => true });
+    }
+
+    /** Files uploaded in bulk that are not filed under a document yet (the applicant left the page, or must choose). */
+    @AuraEnabled
+    public static List<ReadResult> getUnfiledDocuments(Id requestId) {
+        checkAccess(requestId);
+        List<ReadResult> out = new List<ReadResult>();
+        for (Application_Document__c d : [
+            SELECT Id, Status__c, Extracted_Json__c
+            FROM Application_Document__c
+            WHERE Service_Request__c = :requestId AND Requirement_Key__c = :OnbDocumentSorter.UNFILED
+            WITH SYSTEM_MODE
+            ORDER BY CreatedDate
+            LIMIT :MAX_UNFILED
+        ]) {
+            out.add(shape(d));
+        }
+        return out;
+    }
+
+    /**
+     * Files a bulk upload under a document of this application. Filed as something else than it was recognised as, it is
+     * read again as that document; poll getReadResult when the result is not done.
+     */
+    @AuraEnabled
+    public static ReadResult fileDocument(Id documentId, String key) {
+        Application_Document__c d = bulkDocument(documentId);
+        Id contactId = checkAccess(d.Service_Request__c);
+        OnbDocumentSorter.DocType t = OnbDocumentSorter.typesFor(openRequest(d.Service_Request__c)).get(key);
+        if (t == null) {
+            throw new AuraHandledException('This application does not need that document.');
+        }
+        if (d.Requirement_Key__c == key) {
+            return shape(d);
+        }
+        Map<String, Object> meta = OnbAi.obj(OnbDocumentReader.parseQuietly(d.Extracted_Json__c));
+        Boolean asRecognised = d.Status__c == OnbDocumentReader.STATUS_EXTRACTED && meta.get('sortedAs') == key && meta.get('kind') == key;
+        Boolean read = !asRecognised && OnbDocumentReader.PROFILES.containsKey(key);
+        if (!asRecognised) {
+            for (String k : new List<String>{ 'fields', 'checks', 'issues', 'error', 'minConfidence', 'matchesExpected' }) {
+                meta.remove(k);
+            }
+            meta.put('recognisedOnly', !read);
+        }
+        meta.put('kind', key);
+        meta.put('label', t.label);
+        d.Requirement_Key__c = key;
+        d.Document_Label__c = (t.label + ' · ' + OnbAi.text(meta.get('fileName'))).left(255);
+        d.Status__c = read ? OnbDocumentReader.STATUS_UPLOADED : OnbDocumentReader.STATUS_EXTRACTED;
+        d.Extracted_Json__c = JSON.serialize(meta);
+        Database.update(d, AccessLevel.SYSTEM_MODE);
+        if (read) {
+            OnbAiEvents.publish(d.Service_Request__c, OnbAiEvents.DOCUMENT_UPLOADED, d.Id);
+        }
+        OnbAuditService.save(new List<Agent_Action_Audit__c>{
+            OnbAuditService.entry('PortalFileDocument', d.Service_Request__c, contactId, null, 'Success', d.Document_Label__c)
+        });
+        return shape(d);
+    }
+
+    /** Deletes a bulk upload the applicant does not want to use, with its file. Filed documents are not deleted here. */
+    @AuraEnabled
+    public static void discardDocument(Id documentId) {
+        Application_Document__c d = bulkDocument(documentId);
+        Id contactId = checkAccess(d.Service_Request__c);
+        openRequest(d.Service_Request__c);
+        if (d.Requirement_Key__c != OnbDocumentSorter.UNFILED) {
+            throw new AuraHandledException('This file is in use. Remove it from its document instead.');
+        }
+        Map<String, Object> meta = OnbAi.obj(OnbDocumentReader.parseQuietly(d.Extracted_Json__c));
+        Id cdId = OnbActionSupport.toId(OnbAi.text(meta.get('contentDocumentId')));
+        Database.delete(d, AccessLevel.SYSTEM_MODE);
+        if (cdId != null) {
+            Database.delete([SELECT Id FROM ContentDocument WHERE Id = :cdId WITH SYSTEM_MODE], AccessLevel.SYSTEM_MODE);
+        }
+        OnbAuditService.save(new List<Agent_Action_Audit__c>{
+            OnbAuditService.entry('PortalDiscardDocument', d.Service_Request__c, contactId, null, 'Success', ('Deleted: ' + OnbAi.text(meta.get('fileName'))).left(255))
+        });
+    }
+
+    private static Application_Document__c bulkDocument(Id documentId) {
+        List<Application_Document__c> docs = [
+            SELECT Id, Service_Request__c, Requirement_Key__c, Document_Label__c, Status__c, Extracted_Json__c
+            FROM Application_Document__c
+            WHERE Id = :documentId
+            WITH SYSTEM_MODE
+            FOR UPDATE
+        ];
+        if (docs.isEmpty() || OnbAi.obj(OnbDocumentReader.parseQuietly(docs[0].Extracted_Json__c)).get('bulk') != true) {
+            throw new AuraHandledException(OnbAccess.NOT_FOUND);
+        }
+        return docs[0];
+    }
+
+    /** The request, when the applicant may change its Stage 2 documents now. */
+    private static Service_Request__c openRequest(Id requestId) {
+        Service_Request__c r = [
+            SELECT Id, Status__c, Stage__c, Application_Data__c, Journey_Snapshot__c, Entity_Type__c, Holders__c, Facility__c, Regulated__c
+            FROM Service_Request__c
+            WHERE Id = :requestId
+            WITH SYSTEM_MODE
+        ];
+        if (r.Stage__c != 2 || !OnbPortalController.ANSWERS_OPEN.contains(r.Status__c)) {
+            throw new AuraHandledException('Documents cannot be changed while the application is "' + r.Status__c + '".');
+        }
         return r;
     }
 

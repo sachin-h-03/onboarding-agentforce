@@ -1,10 +1,7 @@
 import { LightningElement, api } from 'lwc';
 import { checkFile, docRules } from 'c/onbRules';
 import { fire, toast, uid, fileSize, fmtDate, today, download, registerFocusTargets } from 'c/onbUtils';
-import { READABLE, readDocument, realRequestId, worstCheck } from 'c/onbAiFiles';
-
-/* File objects selected in this session, for preview only (module scope = shared by every slot) */
-const blobs = new Map();
+import { READABLE, blobs, checkOf, readDocument, realRequestId } from 'c/onbAiFiles';
 
 /**
  * c-onb-document-upload (prototype CMA.Upload).
@@ -62,9 +59,20 @@ export default class OnbDocumentUpload extends LightningElement {
     get canAdd() { return !this.readOnly && (this.allowMany || this.list.length === 0); }
     get allowMany() { return !this.single; }
     get showRequired() { return this.invalid && this.required && !this.complete; }
-    get rootCls() { return 'upload' + (this.complete ? ' is-complete' : '') + (this.showRequired || this.error ? ' has-error' : ''); }
-    get statusIcon() { return this.complete ? 'check' : this.showRequired ? 'alert' : 'upload'; }
-    get dropCls() { return 'dropzone' + (this.over ? ' is-over' : ''); }
+    /** The worst check among the uploaded files: bad | warn | wait | ok, or '' when nothing is uploaded yet */
+    get state() {
+        if (!this.complete) return '';
+        const has = (s) => this.list.some((f) => f.aiCheck && f.aiCheck.state === s);
+        return ['bad', 'warn', 'wait'].find(has) || 'ok';
+    }
+    get stateBadge() {
+        const b = { bad: ['danger', 'Check this file'], warn: ['warning', 'Please review'], wait: ['info', 'Checking'], ok: ['success', 'Uploaded'] }[this.state];
+        return b ? { cls: 'badge badge--plain upload__state badge--' + b[0], text: b[1] } : null;
+    }
+    get rootCls() { return 'upload' + (this.complete ? ' is-complete is-' + this.state : '') + (this.showRequired || this.error ? ' has-error' : ''); }
+    get statusIcon() { return this.state === 'bad' || this.state === 'warn' ? 'alert' : this.complete ? 'check' : this.showRequired ? 'alert' : 'upload'; }
+    get dropCls() { return 'dropzone' + (this.hasFiles ? ' is-more' : '') + (this.over ? ' is-over' : ''); }
+    get dropLabel() { return this.hasFiles ? 'Add another file' : 'Click to upload'; }
     stored(f) {
         const d = f.aiDocId && this.docFiles ? this.docFiles[f.aiDocId] : null;
         return d ? d.contentDocumentId : '';
@@ -72,9 +80,10 @@ export default class OnbDocumentUpload extends LightningElement {
     get fileRows() {
         return this.list.map((f) => ({
             ...f, storedId: this.stored(f), ext: (f.name.split('.').pop() || '').toUpperCase().slice(0, 4), uploading: f.progress < 100,
+            iconCls: 'file__icon' + (/\.(png|jpe?g)$/i.test(f.name) ? ' file__icon--image' : ''),
             hasCheck: !!f.aiCheck, checkCls: 'doc-check is-' + ((f.aiCheck && f.aiCheck.state) || 'wait'), checkText: (f.aiCheck && f.aiCheck.text) || '',
             checkVals: (f.aiCheck && f.aiCheck.vals) || '',
-            meta: f.progress < 100 ? 'Uploading… ' + f.progress + '%' : fileSize(f.size) + ' · Uploaded ' + fmtDate(f.date) + (this.stored(f) ? ' · Stored in Salesforce' : ''),
+            meta: f.progress < 100 ? 'Uploading… ' + f.progress + '%' : (f.size ? fileSize(f.size) + ' · ' : '') + 'Uploaded ' + fmtDate(f.date) + (this.stored(f) ? ' · Stored in Salesforce' : ''),
             barStyle: 'width:' + f.progress + '%', previewLabel: (this.stored(f) ? 'Open ' : 'Preview ') + f.name, removeLabel: 'Remove ' + f.name
         }));
     }
@@ -125,13 +134,7 @@ export default class OnbDocumentUpload extends LightningElement {
         this.setCheck(id, { state: 'wait', text: 'Checking the document…' });
         readDocument(this.key, blob, '')
             .then((res) => {
-                const worst = worstCheck(res);
-                let c;
-                if (res.error) c = { state: 'warn', text: 'Couldn’t be checked automatically - the reviewer will check it.' };
-                else if (worst && worst.severity === 'critical') c = { state: 'bad', text: worst.text };
-                else if (worst && worst.severity === 'warning') c = { state: 'warn', text: worst.text };
-                else c = { state: 'ok', text: 'Checked - no problems found.' };
-                c.vals = summaryOf(res);
+                const c = checkOf(res);
                 this.setCheck(id, c, res.documentId);
                 this.emit();
                 if (c.state === 'bad') toast(this, this.label + ': ' + c.text, 'Upload a valid document.', 'error');
@@ -171,7 +174,8 @@ export default class OnbDocumentUpload extends LightningElement {
         const blob = blobs.get(f.id);
         let url = '';
         try { if (blob) url = URL.createObjectURL(blob); } catch (err) { url = ''; }
-        this.previewing = { name: f.name, size: f.size ? fileSize(f.size) : '', url, isImage: !!(url && /^image\//.test(blob.type)), isPdf: !!(url && blob.type === 'application/pdf') };
+        this.previewing = { note: f.aiDocId ? 'This file is kept with your application. It can be previewed only in the browser session it was selected in.' : 'Only files selected in this browser session can be previewed. Nothing is stored in Salesforce in this demonstration.',
+            name: f.name, size: f.size ? fileSize(f.size) : '', url, isImage: !!(url && /^image\//.test(blob.type)), isPdf: !!(url && blob.type === 'application/pdf') };
     }
     closePreview() {
         try { if (this.previewing && this.previewing.url) URL.revokeObjectURL(this.previewing.url); } catch (e) { /* ignore */ }
@@ -181,12 +185,4 @@ export default class OnbDocumentUpload extends LightningElement {
         download(String(this.label).replace(/\W+/g, '_') + '_Template.txt', this.label + ' - template (demonstration placeholder)');
         toast(this, 'Template downloaded');
     }
-}
-
-/** "Tenant: X · Ends: 2027-05-01" - the key values read, for the line under the file. */
-function summaryOf(res) {
-    const f = (res && res.fields) || {}, v = (k) => (f[k] && f[k].value) || '';
-    const parts = [];
-    [['tenantName', 'Tenant'], ['companyName', 'Company'], ['endDate', 'Ends'], ['expiryDate', 'Expires'], ['issueDate', 'Issued']].forEach(([k, l]) => { if (v(k)) parts.push(l + ': ' + v(k)); });
-    return parts.slice(0, 3).join(' · ');
 }

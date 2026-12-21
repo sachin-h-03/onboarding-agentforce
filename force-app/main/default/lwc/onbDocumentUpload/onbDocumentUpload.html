@@ -2,7 +2,8 @@
     <div class={rootCls} data-focus-key={focusKey} tabindex="-1" ondragenter={dragOver} ondragover={dragOver} ondragleave={dragLeave} ondrop={handleDrop}>
         <div class="upload__head"><span class="upload__status"><c-onb-icon name={statusIcon} size="sm"></c-onb-icon></span>
             <div class="grow"><div class="upload__title">{label}
-                <template lwc:if={required}> <span class="badge badge--plain badge--danger" style="height:20px">Required</span></template>
+                <template lwc:if={stateBadge}> <span class={stateBadge.cls}>{stateBadge.text}</span></template>
+                <template lwc:elseif={required}> <span class="badge badge--plain badge--danger" style="height:20px">Required</span></template>
                 <template lwc:else> <span class="text-xs text-faint">(optional)</span></template>
                 <template lwc:if={tip}> <span class="tooltip" tabindex="0" data-tip={tip}><c-onb-icon name="info" size="sm"></c-onb-icon></span></template></div>
                 <div lwc:if={description} class="upload__desc">{description}</div></div>
@@ -10,10 +11,10 @@
         </div>
         <ul lwc:if={hasFiles} class="file-list">
             <template for:each={fileRows} for:item="f">
-                <li key={f.id} class="file"><span class="file__icon">{f.ext}</span>
+                <li key={f.id} class="file"><span class={f.iconCls}>{f.ext}</span>
                     <div class="grow"><div class="file__name" title={f.name}>{f.name}</div><div class="file__meta">{f.meta}</div>
                         <div lwc:if={f.uploading} class="file__progress"><span style={f.barStyle}></span></div>
-                        <div lwc:if={f.hasCheck} class={f.checkCls} role="status"><span>{f.checkText}<template lwc:if={f.checkVals}> <span class="doc-check__vals">({f.checkVals})</span></template></span></div></div>
+                        <div lwc:if={f.hasCheck} class={f.checkCls} role="status"><span>{f.checkText}<template lwc:if={f.checkVals}> <span class="doc-check__vals">{f.checkVals}</span></template></span></div></div>
                     <button type="button" class="btn btn-ghost btn-sm btn-icon" data-id={f.id} aria-label={f.previewLabel} onclick={preview}><c-onb-icon name="eye" size="sm"></c-onb-icon></button>
                     <button lwc:if={editable} type="button" class="btn btn-danger-ghost btn-sm btn-icon" data-id={f.id} aria-label={f.removeLabel} onclick={remove}><c-onb-icon name="trash" size="sm"></c-onb-icon></button>
                 </li>
@@ -22,7 +23,7 @@
         <p lwc:elseif={readOnly} class="text-sm text-muted" style="padding:0 20px 16px">There are currently no files available for this document.</p>
         <label lwc:if={canAdd} class={dropCls} tabindex="0" onkeydown={dropKey}>
             <c-onb-icon name="upload"></c-onb-icon>
-            <span><strong>Click to upload</strong> or drag and drop · {rules.listLabel} up to {rules.maxSizeMb} MB</span>
+            <span><strong>{dropLabel}</strong> or drag and drop · {rules.listLabel} up to {rules.maxSizeMb} MB</span>
             <input type="file" class="sr-only" accept={rules.acceptAttr} multiple={allowMany} onchange={handleFiles} lwc:ref="file">
         </label>
         <p lwc:if={error} class="error-msg" style="padding:0 20px 16px" role="alert"><c-onb-icon name="alert"></c-onb-icon><span>{error}</span></p>
@@ -33,6 +34,6 @@
         <img lwc:if={previewing.isImage} alt={previewing.name} src={previewing.url} style="max-height:60vh;margin:auto;border-radius:8px">
         <iframe lwc:elseif={previewing.isPdf} title={previewing.name} src={previewing.url} style="width:100%;height:60vh;border:1px solid var(--border);border-radius:8px"></iframe>
         <div lwc:else class="empty"><div class="empty__icon"><c-onb-icon name="file-text" size="lg"></c-onb-icon></div><div class="empty__title">Preview not available</div>
-            <div class="text-sm">Only files selected in this browser session can be previewed. Nothing is stored in Salesforce in this demonstration.</div></div>
+            <div class="text-sm">{previewing.note}</div></div>
     </c-onb-modal>
 </template>

@@ -1,0 +1,35 @@
+{
+  "required" : [ "kind" ],
+  "unevaluatedProperties" : false,
+  "properties" : {
+    "answersJson" : {
+      "title" : "Answers Json",
+      "description" : "For setup: the set-up answers so far as JSON",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    },
+    "kind" : {
+      "title" : "Kind",
+      "description" : "confirm = Yes, save / Change something; setup = the options of a set-up question; activities = matching business activities; menu = what the applicant can do; next = what to do after a save; choices = your own short list",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    },
+    "question" : {
+      "title" : "Question",
+      "description" : "For setup: the question key entity, holders, facility or regulated; empty for the next open question",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    },
+    "text" : {
+      "title" : "Text",
+      "description" : "For activities: English keywords for the trade, e.g. film production, video, advertising. For choices: the choices separated by |",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}

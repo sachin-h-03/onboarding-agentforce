@@ -1,5 +1,5 @@
 import { LightningElement, api } from 'lwc';
-import { Model, CID, THRESH, fp, fmtN, LISTS, SCHEMA, optionsOf, shown, missingFields } from 'c/onbOwnershipModel';
+import { Model, CID, THRESH, fp, fmtN, LISTS, SCHEMA, optionsOf, shown, missingFields, holderKinds, holdersLabel } from 'c/onbOwnershipModel';
 import { fire, toast, registerFocusTargets, debounce, lockScroll, unlockScroll } from 'c/onbUtils';
 import { readDocument, realRequestId } from 'c/onbAiFiles';
 import { PP_STAGES, PP_FIELDS, PP_SCENARIOS, readPassport, fromReadResult, scenarioFromFile, mrzLines, rejectReason } from 'c/onbPassport';
@@ -15,6 +15,7 @@ const cx = (...a) => a.filter(Boolean).join(' ');
  * @api state        ownership JSON { classes[], rows[] }
  * @api companyName  name of the proposed company (root of the structure)
  * @api mode         'structure' (Share Capital step) | 'ubo' (read-only chain on the UBO step)
+ * @api holders      set-up answer "Who will own the company?": individuals | corporates | mixed - who may hold shares directly
  * @api readOnly
  * @api officers     [{ name, roles, nationality, passport, email }] - pre-fill owners
  * @api docFiles     Salesforce record page only: stored files by Application_Document__c id - an individual owner's
@@ -44,9 +45,26 @@ export default class OnbOwnership extends LightningElement {
         const json = JSON.stringify(v || null);
         if (json === this._lastJson) return; // our own change coming back - keep undo history
         this._lastJson = json;
-        this.model = new Model(v ? clone(v) : null, this.companyName || 'Proposed company');
+        this.model = new Model(v ? clone(v) : null, this.companyName || 'Proposed company', this._holders);
         if (!this.model.by()[this.ui.sel]) this.ui = { ...this.ui, sel: CID };
         this.rev++;
+    }
+
+    _holders = '';
+    @api
+    get holders() { return this._holders; }
+    set holders(v) {
+        this._holders = v || '';
+        this.model.holders = this._holders; // keeps the structure and its undo history
+        this.rev++;
+    }
+    /** What the set-up answer means for this step (editable structure only) */
+    get holdersHint() {
+        if (this.ro || !this._holders) return null;
+        const kinds = holderKinds(this._holders);
+        return { label: holdersLabel(this._holders), text: kinds.length > 1 ? 'Add at least one individual and at least one company as direct shareholders.'
+            : kinds[0] === 'individual' ? 'Only individuals can be shareholders. To add a company, change this answer in the set-up step.'
+                : 'Only companies can be direct shareholders. Add the people behind each company as its owners.' };
     }
 
     connectedCallback() {
@@ -344,7 +362,7 @@ export default class OnbOwnership extends LightningElement {
         this.ui = { ...this.ui, collapsed: c };
     }
     undo() { if (this.model.undo()) { if (!this.model.by()[this.ui.sel]) this.ui = { ...this.ui, sel: CID }; this.commit('Undone', 'info'); } }
-    loadSample() { this.model.loadSample(); this.ui = { ...this.ui, sel: CID, collapsed: {} }; this.commit('Sample structure loaded - 2 share classes, 3 direct shareholders and nested owners'); }
+    loadSample() { this.model.loadSample(); this.ui = { ...this.ui, sel: CID, collapsed: {} }; this.commit('Sample structure loaded'); }
     selectRow(e) { this.ui = { ...this.ui, sel: e.currentTarget.dataset.id }; }
     rowAct(e) { e.stopPropagation(); this.runAction(e.currentTarget.dataset.act, e.currentTarget.dataset.id); }
     panelAct(e) { this.runAction(e.currentTarget.dataset.act, e.currentTarget.dataset.id); }
@@ -412,7 +430,7 @@ export default class OnbOwnership extends LightningElement {
         const m = this.model, n = m.by()[id];
         if (act === 'add') {
             if (id === CID && !m.classes.length) { toast(this, 'Add a share class first', 'Shareholders hold shares in classes.', 'info'); this.ui = { ...this.ui, capOpen: true }; return; }
-            this.owner = { mode: 'add', parentId: id, showReq: false, error: '', draft: { kind: 'individual', role: '', share: '', holdings: id === CID ? [{ classId: (m.classes.find((c) => m.remaining(c) > 0) || {}).id || '', shares: '' }] : [], d: {}, idp: { phase: 'idle' } } };
+            this.owner = { mode: 'add', parentId: id, showReq: false, error: '', draft: { kind: id === CID ? m.missingKinds()[0] || holderKinds(m.holders)[0] : 'individual', role: '', share: '', holdings: id === CID ? [{ classId: (m.classes.find((c) => m.remaining(c) > 0) || {}).id || '', shares: '' }] : [], d: {}, idp: { phase: 'idle' } } };
         } else if (act === 'edit') {
             if (n.kind === 'company') { toast(this, 'The company name comes from Company Information', 'Edit the proposed name on that step.', 'info'); return; }
             this.owner = { mode: 'edit', id, parentId: n.parentId, showReq: true, error: '', draft: { kind: n.kind, role: n.role, share: n.share, holdings: clone(n.holdings || []), d: clone(n.d || {}), idp: n.d && n.d.passportDoc ? { phase: 'done', file: n.d.passportDoc, fields: {}, src: {}, saved: true } : { phase: 'idle' } } };
@@ -432,7 +450,8 @@ export default class OnbOwnership extends LightningElement {
         const m = this.model, dr = o.draft, isAdd = o.mode === 'add', selfId = isAdd ? null : o.id, miss = missingFields(dr.kind, dr.d).length;
         const officers = (this.officers || []).filter((x) => x.name);
         const vm = {
-            error: o.error, isAdd, kindIndividual: String(dr.kind === 'individual'), kindCorporate: String(dr.kind === 'corporate'),
+            error: o.error, showKind: isAdd && (o.parentId !== CID || holderKinds(m.holders).length > 1),
+            kindHelp: isAdd && o.parentId === CID && this.holdersHint ? this.holdersHint : null, kindIndividual: String(dr.kind === 'individual'), kindCorporate: String(dr.kind === 'corporate'),
             kindCls: 'own-kind-badge ' + dr.kind, kindLabel: dr.kind === 'individual' ? 'Individual' : 'Corporate',
             showPick: isAdd && dr.kind === 'individual' && officers.length > 0, officers: officers.map((x, i) => ({ key: 'o' + i, value: String(i), label: x.name })),
             role: dr.role || '', pendingCls: 'badge ' + (miss || this.ppToCheck(dr) ? 'badge--warning' : 'badge--success'),
@@ -481,7 +500,7 @@ export default class OnbOwnership extends LightningElement {
         const t = e.target.closest('button, [data-pp-pick]');
         if (!t) return;
         const o = this.owner, dr = o.draft, ds = t.dataset;
-        if (ds.kind) { dr.kind = ds.kind; dr.d = {}; dr.idp = { phase: 'idle' }; }
+        if (ds.kind) { if (o.parentId === CID && !this.model.canHold(ds.kind)) return; dr.kind = ds.kind; dr.d = {}; dr.idp = { phase: 'idle' }; }
         else if (ds.ppScenario) { this.ppStart(dr, ds.ppScenario, { name: 'passport_' + ds.ppScenario + '.jpg', size: 1.4 }); }
         else if (ds.ppPick !== undefined) { const inp = this.template.querySelector('input[data-pp-file]'); if (inp) inp.click(); return; }
         else if (ds.ppManual !== undefined) { dr.idp = { phase: 'manual' }; }

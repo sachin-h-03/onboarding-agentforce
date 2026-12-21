@@ -10,6 +10,8 @@ public without sharing class OnbAiEvents {
     public static final String ITEMS_RETURNED = 'ItemsReturned';
     public static final String EXPLAIN_REQUESTED = 'ExplainRequested';
 
+    private static final Integer MAX_READ_JOBS = 40;
+
     public static void publish(Id requestId, String type, String detail) {
         EventBus.publish(new Application_Event__e(Request_Id__c = requestId, Event_Type__c = type, Detail__c = detail));
     }
@@ -36,7 +38,16 @@ public without sharing class OnbAiEvents {
             }
         }
         if (!docs.isEmpty()) {
-            System.enqueueJob(new OnbAiJob(OnbAiJob.READ_DOCUMENTS, docs, null));
+            // a job may wait 120 s for the model in total, so a bulk upload is spread over jobs (a trigger may queue 50)
+            List<Id> ids = new List<Id>(docs);
+            Integer perJob = (ids.size() + MAX_READ_JOBS - 1) / MAX_READ_JOBS;
+            for (Integer i = 0; i < ids.size(); i += perJob) {
+                Set<Id> part = new Set<Id>();
+                for (Integer j = i; j < Math.min(i + perJob, ids.size()); j++) {
+                    part.add(ids[j]);
+                }
+                System.enqueueJob(new OnbAiJob(OnbAiJob.READ_DOCUMENTS, part, null));
+            }
         }
         if (!rounds.isEmpty()) {
             System.enqueueJob(new OnbAiJob(OnbAiJob.EXPLAIN_ITEMS, OnbReturnExplainer.itemsOfRounds(rounds), 'en'));

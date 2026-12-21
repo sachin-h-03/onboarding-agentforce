@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Return_Comment__c</fullName>
+    <description>The officer's comment for the applicant about this finding, kept until the correction request is sent.</description>
+    <label>Return Comment</label>
+    <length>4000</length>
+    <visibleLines>4</visibleLines>
+    <trackTrending>false</trackTrending>
+    <type>LongTextArea</type>
+</CustomField>

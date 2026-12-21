@@ -36,6 +36,14 @@
         <apexClass>OnbUpdateApplicationFieldsAction</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <classAccesses>
+        <apexClass>OnbReplyOptionsCard</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>OnbShowReplyOptionsAction</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <description>Least privilege for the Agentforce agent user. Every action re-checks that the verified contact may act on the application.</description>
     <fieldPermissions>
         <editable>false</editable>

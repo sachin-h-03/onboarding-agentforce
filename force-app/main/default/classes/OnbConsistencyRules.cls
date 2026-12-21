@@ -26,7 +26,7 @@ public with sharing class OnbConsistencyRules {
         List<Finding> out = new List<Finding>();
         List<OnbApplicationDigest.Owner> owners = OnbApplicationDigest.owners(data);
         List<Map<String, Object>> officers = OnbApplicationDigest.officers(data);
-        ownership(owners, out);
+        ownership(data, owners, out);
         passports(owners, docs, today, out);
         people(owners, officers, out);
         documents(docs, out);
@@ -35,7 +35,7 @@ public with sharing class OnbConsistencyRules {
     }
 
     /* ---------------- shares and beneficial owners ---------------- */
-    private static void ownership(List<OnbApplicationDigest.Owner> owners, List<Finding> out) {
+    private static void ownership(Map<String, Object> data, List<OnbApplicationDigest.Owner> owners, List<Finding> out) {
         if (owners.isEmpty()) {
             return;
         }
@@ -73,6 +73,11 @@ public with sharing class OnbConsistencyRules {
                 out.add(new Finding('OWNER_PEP', w.id, 'Warning', w.name + ' is a politically exposed person',
                     w.name + ' (' + w.role + ', ' + w.effective + '% effective) is declared as a politically exposed person. Enhanced due diligence applies.'));
             }
+        }
+        // direct shareholders against the set-up answer (applications submitted before the portal enforced it, agent edits)
+        List<String> holderProblems = OnbShareholderRule.problems(data);
+        if (!holderProblems.isEmpty()) {
+            out.add(new Finding('HOLDERS_MISMATCH', null, 'Warning', 'Shareholders do not match the set-up answer', String.join(holderProblems, ' ')));
         }
         if (!anyUbo && rootId != null && owners.size() > 1) {
             out.add(new Finding('UBO_NONE', null, 'Warning', 'No individual owns ' + UBO_THRESHOLD + '% or more',

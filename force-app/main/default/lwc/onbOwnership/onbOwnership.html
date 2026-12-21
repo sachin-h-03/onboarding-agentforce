@@ -52,6 +52,7 @@
                 <button lwc:if={full} type="button" class="btn btn-secondary btn-sm" onclick={closeFull}><c-onb-icon name="x" size="sm"></c-onb-icon>Close full screen <span class="kbd">Esc</span></button>
                 <button lwc:else type="button" class="btn btn-secondary btn-sm" title="Open the structure in full screen" onclick={openFull}><c-onb-icon name="external" size="sm"></c-onb-icon>Full screen</button>
             </div>
+            <div lwc:if={holdersHint} class="alert alert--info" style="margin-bottom:12px"><c-onb-icon name="users"></c-onb-icon><div><strong>{holdersHint.label}</strong> - {holdersHint.text}</div></div>
             <div class="own-toolbar">
                 <div class="segmented" role="group" aria-label="View">
                     <button type="button" data-view="chart" aria-pressed={chartPressed} onclick={setView}><c-onb-icon name="layers" size="sm"></c-onb-icon> Tree view</button>
@@ -147,8 +148,9 @@
     <c-onb-modal lwc:if={ownerVm} title={ownerTitle} size="lg" actions={ownerActions} onclose={closeModals} onmodalaction={saveOwner}>
         <div onclick={ownerClick} oninput={ownerInput} onchange={ownerInput}>
             <div lwc:if={ownerVm.error} class="alert alert--danger" role="alert" style="margin-bottom:16px"><c-onb-icon name="alert"></c-onb-icon><div>{ownerVm.error}</div></div>
+            <div lwc:if={ownerVm.kindHelp} class="alert alert--info" style="margin-bottom:16px"><c-onb-icon name="info"></c-onb-icon><div><strong>{ownerVm.kindHelp.label}</strong> - {ownerVm.kindHelp.text}</div></div>
             <div class="own-form-top">
-                <fieldset lwc:if={ownerVm.isAdd} class="field" style="border:0;padding:0;margin:0"><legend class="label" style="margin-bottom:6px">Owner type</legend>
+                <fieldset lwc:if={ownerVm.showKind} class="field" style="border:0;padding:0;margin:0"><legend class="label" style="margin-bottom:6px">Owner type</legend>
                     <div class="segmented"><button type="button" data-kind="individual" aria-pressed={ownerVm.kindIndividual}>Individual</button><button type="button" data-kind="corporate" aria-pressed={ownerVm.kindCorporate}>Corporate</button></div></fieldset>
                 <span lwc:else class={ownerVm.kindCls}>{ownerVm.kindLabel}</span>
                 <div lwc:if={ownerVm.showPick} class="field"><label class="label" for="own-pick">Pre-fill from company officers</label>

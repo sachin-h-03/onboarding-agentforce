@@ -13,6 +13,11 @@
                 <label>Open</label>
             </value>
             <value>
+                <fullName>Returned</fullName>
+                <default>false</default>
+                <label>Returned</label>
+            </value>
+            <value>
                 <fullName>Resolved</fullName>
                 <default>false</default>
                 <label>Resolved</label>

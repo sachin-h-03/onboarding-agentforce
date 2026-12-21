@@ -120,6 +120,169 @@ private class OnbAiTest {
         }
     }
 
+    /* ------------------------------------------------------------------ bulk upload */
+
+    private static final String LEASE = '{"type":"lease","confidence":0.95,"documentType":"Tenancy contract","readable":true,"fields":{'
+        + '"tenantName":{"value":"Falcon Trading","confidence":0.95},"endDate":{"value":"2020-01-01","confidence":0.95}},"issues":[]}';
+
+    private static Service_Request__c stage2(Id contactId) {
+        Service_Request__c r = OnbTestFactory.request(contactId, 'Documents required', sampleData());
+        update new Service_Request__c(Id = r.Id, Stage__c = 2);
+        return r;
+    }
+
+    @IsTest
+    static void bulkFileIsRecognisedReadAndFiled() {
+        Contact c = OnbTestFactory.contact('Bulk');
+        Service_Request__c r = stage2(c.Id);
+        OnbAccess.portalContactOverride = c.Id;
+        OnbAi.mocks.put(OnbAi.SORT_DOCUMENT, LEASE);
+        Test.startTest();
+        Id docId = OnbPortalAiController.submitForSorting(r.Id, 'scan 1.pdf', EncodingUtil.base64Encode(Blob.valueOf('pdf')));
+        Assert.areEqual(1, OnbPortalAiController.getUnfiledDocuments(r.Id).size(), 'waits to be filed');
+        Test.getEventBus().deliver();
+        Test.stopTest();
+
+        OnbPortalAiController.ReadResult res = OnbPortalAiController.getReadResult(docId);
+        Assert.isTrue(res.done);
+        Map<String, Object> out = (Map<String, Object>) JSON.deserializeUntyped(res.resultJson);
+        Assert.areEqual('lease', out.get('sortedAs'), res.resultJson);
+        Assert.isTrue(JSON.serialize(out.get('checks')).contains('EXPIRED'), 'the same checks as a single upload');
+        Assert.areEqual(0, copilotDocuments(r.Id), 'not part of the application until it is filed');
+
+        res = OnbPortalAiController.fileDocument(docId, 'lease');
+        Assert.isTrue(res.done, 'filed as recognised: not read again');
+        Assert.isTrue(OnbPortalAiController.getUnfiledDocuments(r.Id).isEmpty());
+        Assert.areEqual('lease', [SELECT Requirement_Key__c FROM Application_Document__c WHERE Id = :docId].Requirement_Key__c);
+        Assert.areEqual(1, copilotDocuments(r.Id));
+
+        // moved to a document that is only recognised: the lease values and checks go
+        res = OnbPortalAiController.fileDocument(docId, 'twofour54');
+        Assert.isTrue(res.done);
+        Assert.isFalse(res.resultJson.contains('EXPIRED'), res.resultJson);
+        // moved back: read again as a lease
+        Assert.isFalse(OnbPortalAiController.fileDocument(docId, 'lease').done);
+        try {
+            OnbPortalAiController.discardDocument(docId);
+            Assert.fail('a filed document is not deleted');
+        } catch (AuraHandledException e) {
+            Assert.areEqual(1, [SELECT COUNT() FROM Application_Document__c WHERE Id = :docId]);
+        }
+    }
+
+    private static Integer copilotDocuments(Id requestId) {
+        Id portal = OnbAccess.portalContactOverride;
+        OnbAccess.portalContactOverride = null;
+        Integer n = 0;
+        for (OnbOfficerAiController.FindingRow f : OnbOfficerAiController.runChecks(requestId).findings) {
+            n += f.key.startsWith('DOC_EXPIRED') && f.status != 'Resolved' ? 1 : 0;
+        }
+        OnbAccess.portalContactOverride = portal;
+        return n;
+    }
+
+    @IsTest
+    static void manyFilesAreReadInSeparateJobs() {
+        Contact c = OnbTestFactory.contact('Many');
+        Service_Request__c r = stage2(c.Id);
+        OnbAccess.portalContactOverride = c.Id;
+        OnbAi.mocks.put(OnbAi.SORT_DOCUMENT, LEASE);
+        Test.startTest();
+        for (Integer i = 0; i < 4; i++) {
+            OnbPortalAiController.submitForSorting(r.Id, 'f' + i + '.pdf', 'aW1n');
+        }
+        Test.getEventBus().deliver();
+        Test.stopTest();
+        for (OnbPortalAiController.ReadResult res : OnbPortalAiController.getUnfiledDocuments(r.Id)) {
+            Assert.isTrue(res.done, res.fileName);
+        }
+    }
+
+    @IsTest
+    static void onlyDocumentsTheApplicationNeedsAreChosen() {
+        Service_Request__c r = stage2(OnbTestFactory.contact('Types').Id);
+        r = [SELECT Id, Application_Data__c, Journey_Snapshot__c, Entity_Type__c, Holders__c, Facility__c, Regulated__c FROM Service_Request__c WHERE Id = :r.Id];
+        Map<String, OnbDocumentSorter.DocType> types = OnbDocumentSorter.typesFor(r);
+        Assert.isTrue(types.containsKey('lease') && types.containsKey('twofour54'), String.valueOf(types.keySet()));
+        Assert.isFalse(types.containsKey('flexiAgreement') || types.containsKey('parentLicence') || types.containsKey('regApproval'), String.valueOf(types.keySet()));
+        Assert.isFalse(OnbDocumentSorter.describe(types).contains('additional'), 'the catch-all is for the applicant to choose');
+
+        for (String type : new List<String>{ 'none', 'parentLicence', 'additional', 'made-up' }) {
+            Map<String, Object> out = OnbDocumentSorter.result(types, new Map<String, Object>{ 'type' => type, 'confidence' => 1 }, new Map<String, Object>(), new Map<String, Object>(), Date.today());
+            Assert.isNull(out.get('sortedAs'), type);
+        }
+        // a document without values to read is recognised, not reported as unreadable
+        Map<String, Object> out = OnbDocumentSorter.result(types, new Map<String, Object>{ 'type' => 'twofour54', 'confidence' => 7 }, new Map<String, Object>(), new Map<String, Object>(), Date.today());
+        Assert.areEqual(true, out.get('recognisedOnly'));
+        Assert.areEqual(1, out.get('sortConfidence'));
+        Assert.isTrue(((List<Object>) out.get('checks')).isEmpty());
+    }
+
+    @IsTest
+    static void bulkUploadIsRefusedWhenNotAllowed() {
+        Contact c = OnbTestFactory.contact('Own');
+        Contact other = OnbTestFactory.contact('Intruder');
+        Service_Request__c r = stage2(c.Id);
+        OnbAccess.portalContactOverride = c.Id;
+        Id docId = OnbPortalAiController.submitForSorting(r.Id, 'a.pdf', 'aW1n');
+        Integer refused = 0;
+        try {
+            OnbPortalAiController.fileDocument(docId, 'parentLicence'); // not needed for an FZ-LLC
+        } catch (AuraHandledException e) {
+            refused++;
+        }
+        OnbAccess.portalContactOverride = other.Id;
+        try {
+            OnbPortalAiController.fileDocument(docId, 'lease');
+        } catch (AuraHandledException e) {
+            refused++;
+        }
+        try {
+            OnbPortalAiController.getUnfiledDocuments(r.Id);
+        } catch (AuraHandledException e) {
+            refused++;
+        }
+        try {
+            OnbPortalAiController.discardDocument(docId);
+        } catch (AuraHandledException e) {
+            refused++;
+        }
+        OnbAccess.portalContactOverride = c.Id;
+        update new Service_Request__c(Id = r.Id, Status__c = 'Under review');
+        try {
+            OnbPortalAiController.submitForSorting(r.Id, 'b.pdf', 'aW1n');
+        } catch (AuraHandledException e) {
+            refused++;
+        }
+        try {
+            OnbPortalAiController.discardDocument(docId);
+        } catch (AuraHandledException e) {
+            refused++;
+        }
+        Assert.areEqual(6, refused);
+        Assert.areEqual(1, [SELECT COUNT() FROM Application_Document__c WHERE Service_Request__c = :r.Id]);
+    }
+
+    /** As a real Customer Community user: upload, file and delete without sharing access to the request. */
+    @IsTest
+    static void realPortalUserCanFileAndDiscard() {
+        List<User> users = [SELECT Id, ContactId FROM User WHERE Profile.Name = 'Onboarding Applicant' AND IsActive = TRUE AND ContactId != NULL LIMIT 1];
+        if (users.isEmpty()) {
+            return; // org without a portal user
+        }
+        Service_Request__c r = stage2(users[0].ContactId);
+        List<Network> nets = [SELECT Id FROM Network WHERE Name LIKE 'Customer%Onboarding%' LIMIT 1];
+        OnbPortalAiController.testNetworkId = nets.isEmpty() ? null : nets[0].Id;
+        System.runAs(users[0]) {
+            Id kept = OnbPortalAiController.submitForSorting(r.Id, 'a.pdf', 'aW1n');
+            Id dropped = OnbPortalAiController.submitForSorting(r.Id, 'b.pdf', 'aW1n');
+            Assert.isTrue(OnbPortalAiController.fileDocument(kept, 'twofour54').done);
+            OnbPortalAiController.discardDocument(dropped);
+        }
+        Assert.areEqual(1, [SELECT COUNT() FROM Application_Document__c WHERE Service_Request__c = :r.Id]);
+        Assert.areEqual(1, [SELECT COUNT() FROM ContentDocumentLink WHERE LinkedEntityId = :r.Id], 'the discarded file is gone too');
+    }
+
     /* ------------------------------------------------------------------ P6 explanations */
 
     @IsTest
@@ -175,12 +338,17 @@ private class OnbAiTest {
             Assert.isNotNull(c.checksAt);
 
             // the officer decides; the decision survives a re-run
-            OnbOfficerAiController.decideFinding(byCode.get('OWNER_PEP').id, 'Return to applicant');
+            String pep = byCode.get('OWNER_PEP').id;
+            decide(r.Id, new Map<String, Object>{ 'id' => pep, 'decision' => 'Return to applicant' });
+            decide(r.Id, new Map<String, Object>{ 'id' => pep, 'item' => 'r:shares:w1', 'comment' => 'Please add the source of funds.' });
             c = OnbOfficerAiController.runChecks(r.Id);
             Integer decided = 0;
             for (OnbOfficerAiController.FindingRow f : c.findings) {
                 if (f.key.startsWith('OWNER_PEP')) {
                     Assert.areEqual('Return to applicant', f.decision);
+                    Assert.areEqual('Open', f.status, 'not sent yet');
+                    Assert.areEqual('r:shares:w1', f.item);
+                    Assert.areEqual('Please add the source of funds.', f.comment);
                     decided++;
                 }
             }
@@ -198,6 +366,54 @@ private class OnbAiTest {
         System.runAs(officer) {
             Assert.isTrue(OnbOfficerAiController.getCopilot(r.Id).summaryStale);
         }
+    }
+
+    private static void decide(Id requestId, Map<String, Object> change) {
+        OnbOfficerAiController.decideFindings(requestId, JSON.serialize(new List<Object>{ change }));
+    }
+
+    private static Consistency_Finding__c stored(Id findingId) {
+        return [SELECT Officer_Decision__c, Status__c, Return_Item__c, Return_Comment__c FROM Consistency_Finding__c WHERE Id = :findingId];
+    }
+
+    @IsTest
+    static void undoTakesTheFindingOutOfTheReturn() {
+        Service_Request__c r = OnbTestFactory.request(null, 'Under review', sampleData());
+        Service_Request__c other = OnbTestFactory.request(null, 'Under review', null);
+        Consistency_Finding__c f = new Consistency_Finding__c(Service_Request__c = r.Id, Rule__c = 'GM_MISSING', Status__c = 'Open', Officer_Decision__c = 'Pending');
+        insert f;
+        decide(r.Id, new Map<String, Object>{ 'id' => f.Id, 'decision' => 'Return to applicant', 'item' => 's:officers', 'comment' => 'Appoint a manager.' });
+        Assert.areEqual('s:officers', stored(f.Id).Return_Item__c);
+
+        decide(r.Id, new Map<String, Object>{ 'id' => f.Id, 'decision' => 'Pending' });
+        Assert.areEqual('Pending', stored(f.Id).Officer_Decision__c);
+        Assert.isNull(stored(f.Id).Return_Item__c);
+        Assert.areEqual('Appoint a manager.', stored(f.Id).Return_Comment__c, 'kept for when the officer changes their mind again');
+
+        for (Id requestId : new List<Id>{ r.Id, other.Id }) { // an unknown decision; a finding of another request
+            try {
+                decide(requestId, new Map<String, Object>{ 'id' => f.Id, 'decision' => requestId == r.Id ? 'Maybe' : 'Accepted' });
+                Assert.fail('refused');
+            } catch (AuraHandledException e) {
+                Assert.areEqual('Pending', stored(f.Id).Officer_Decision__c);
+            }
+        }
+    }
+
+    @IsTest
+    static void returnedFindingRaisedAgainIsDecidedAfresh() {
+        Service_Request__c r = OnbTestFactory.request(null, 'Returned for correction', sampleData());
+        Consistency_Finding__c f = new Consistency_Finding__c(Service_Request__c = r.Id, Rule__c = 'GM_MISSING', Status__c = 'Returned',
+            Officer_Decision__c = 'Return to applicant', Return_Item__c = 's:officers', Return_Comment__c = 'Appoint a manager.');
+        insert f;
+        OnbOfficerAiController.runChecks(r.Id);
+        Assert.areEqual('Returned', stored(f.Id).Status__c, 'still with the applicant');
+
+        update new Service_Request__c(Id = r.Id, Status__c = 'Under review'); // resubmitted without fixing it
+        OnbOfficerAiController.runChecks(r.Id);
+        Assert.areEqual('Open', stored(f.Id).Status__c);
+        Assert.areEqual('Pending', stored(f.Id).Officer_Decision__c);
+        Assert.isNull(stored(f.Id).Return_Comment__c);
     }
 
     @IsTest
@@ -220,6 +436,19 @@ private class OnbAiTest {
         OnbOfficerAiController.Copilot c = OnbOfficerAiController.runChecks(r.Id);
         Assert.isNotNull(c.checksNote);
         Assert.isFalse(c.findings.isEmpty());
+    }
+
+    @IsTest
+    static void requestPassesFilesByIdAndTextAsText() {
+        Id fileId = '069000000000001AAA';
+        ConnectApi.EinsteinPromptTemplateGenerationsInput req = OnbAi.request(
+            new Map<String, Object>{ 'document' => OnbAi.fileInput(fileId), 'count' => 3, 'note' => null }
+        );
+        Assert.areEqual(3, req.inputParams.size());
+        Assert.areEqual(String.valueOf(fileId), ((Map<String, String>) req.inputParams.get('Input:document').value).get('id'));
+        Assert.areEqual('3', req.inputParams.get('Input:count').value);
+        Assert.areEqual('', req.inputParams.get('Input:note').value, 'an empty input is sent as blank text');
+        Assert.isFalse(req.isPreview);
     }
 
     @IsTest

@@ -198,6 +198,9 @@ export function impact(def, before, after, hasData) {
         if (!old) return;
         if (st.roleRules && old.roleRules && JSON.stringify(st.roleRules) !== JSON.stringify(old.roleRules) && hasData(st, before))
             out.review.push({ step: st, why: 'Required roles change to: ' + st.roleRules.map((r) => r[2]).join(', ') + '.' });
+        // who may hold shares changed: owners already entered may not fit, or one kind is now missing
+        if (st.type === 'share-capital' && A.drivers.holders !== B.drivers.holders && B.drivers.holders && ((before.ownership || {}).rows || []).some((r) => r.kind !== 'company'))
+            out.review.push({ step: st, why: 'Shareholders must now match “' + optLabel('holders', B.drivers.holders) + '”. Nothing is deleted - remove or add shareholders on this step.' });
         if (st.uploads && old.uploads) {
             const uk = st.uploads.map((u) => u.key), ok = old.uploads.map((u) => u.key);
             old.uploads.forEach((u) => { if (uk.indexOf(u.key) < 0 && ((before.uploads || {})[u.key] || []).length) out.docsAside.push(u); });

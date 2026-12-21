@@ -8,7 +8,8 @@
  *  I2  runChecks - consistency and risk findings: rules first (OnbConsistencyRules), then an AI review for what rules
  *      cannot see (Onb_Consistency_Review). Stored as Consistency_Finding__c; the officer decides each one
  *      (Return to applicant / Accepted). Decided findings survive a re-run; a decided finding the rules no longer raise
- *      is marked Resolved.
+ *      is marked Resolved. "Return to applicant" picks an item in the review console; that item and the comment are kept
+ *      on the finding (decideFindings) until the officer sends the request, which marks it Returned (OnbOfficerController).
  *
  * The officer decides; nothing here changes the application or its status. Runs as the officer (with sharing, user
  * mode): internal users with edit access to the request, and the Prompt Template User permission for the AI parts.
@@ -16,6 +17,7 @@
 public with sharing class OnbOfficerAiController {
     public static final String SOURCE_RULE = 'Rule';
     public static final String SOURCE_AI = 'AI';
+    private static final String RETURN_IT = 'Return to applicant';
 
     public class FindingRow {
         @AuraEnabled public String id;
@@ -27,6 +29,10 @@ public with sharing class OnbOfficerAiController {
         @AuraEnabled public String decision;
         @AuraEnabled public String status;
         @AuraEnabled public String contentDocumentId;
+        @AuraEnabled public String documentId; // Application_Document__c the finding is about
+        @AuraEnabled public String requirementKey; // ... and the document it was uploaded as
+        @AuraEnabled public String item; // item of the correction request, e.g. d:documents:lease (c/onbFindingTargets)
+        @AuraEnabled public String comment; // what the applicant is told
     }
 
     public class Copilot {
@@ -127,10 +133,15 @@ public with sharing class OnbOfficerAiController {
             nowKeys.add(f.key);
             Consistency_Finding__c old = existing.get(f.key);
             String source = f.evidence.get('source') == SOURCE_AI ? SOURCE_AI : SOURCE_RULE;
-            if (old != null && old.Officer_Decision__c != 'Pending') {
+            // sent back (or fixed) earlier and raised again now that the application is with us: to be decided afresh
+            Boolean again = old != null && old.Officer_Decision__c == RETURN_IT && (old.Status__c == 'Resolved' || (old.Status__c == 'Returned' && c.r.Status__c == 'Under review'));
+            if (again) {
+                upd.add(new Consistency_Finding__c(Id = old.Id, Title__c = f.title, Explanation__c = f.explanation, Severity__c = f.severity,
+                    Evidence_Json__c = JSON.serialize(f.evidence), Status__c = 'Open', Officer_Decision__c = 'Pending', Return_Item__c = null, Return_Comment__c = null));
+            } else if (old != null && old.Officer_Decision__c != 'Pending') {
                 // decided: keep the decision, refresh the wording
                 upd.add(new Consistency_Finding__c(Id = old.Id, Title__c = f.title, Explanation__c = f.explanation, Severity__c = f.severity,
-                    Evidence_Json__c = JSON.serialize(f.evidence), Status__c = old.Officer_Decision__c == 'Accepted' ? 'Dismissed' : 'Open'));
+                    Evidence_Json__c = JSON.serialize(f.evidence), Status__c = old.Officer_Decision__c == 'Accepted' ? 'Dismissed' : old.Status__c));
             } else if (old != null) {
                 upd.add(new Consistency_Finding__c(Id = old.Id, Title__c = f.title, Explanation__c = f.explanation, Severity__c = f.severity,
                     Evidence_Json__c = JSON.serialize(f.evidence), Status__c = 'Open', Source__c = source));
@@ -157,17 +168,60 @@ public with sharing class OnbOfficerAiController {
         return shape(load(requestId), note);
     }
 
-    /** decision: Return to applicant | Accepted | Pending (undo) */
+    /**
+     * Saves what the officer decided about findings of one request, all or none.
+     * @param changesJson [{ id, decision?, item?, comment? }] - only the values given are changed.
+     *                    decision: Return to applicant | Accepted | Pending (undo; the item is cleared, the comment kept)
+     */
     @AuraEnabled
-    public static Copilot decideFinding(Id findingId, String decision) {
-        Consistency_Finding__c f = [SELECT Id, Service_Request__c, Rule__c FROM Consistency_Finding__c WHERE Id = :findingId WITH USER_MODE];
-        checkAccess(f.Service_Request__c, true);
-        if (decision != 'Return to applicant' && decision != 'Accepted' && decision != 'Pending') {
-            throw new AuraHandledException('Unknown decision "' + decision + '".');
+    public static void decideFindings(Id requestId, String changesJson) {
+        checkAccess(requestId, true);
+        Map<Id, Map<String, Object>> changes = new Map<Id, Map<String, Object>>();
+        try {
+            for (Object o : (List<Object>) JSON.deserializeUntyped(changesJson)) {
+                Map<String, Object> m = (Map<String, Object>) o;
+                changes.put((Id) m.get('id'), m);
+            }
+        } catch (Exception e) {
+            throw new AuraHandledException('The decision could not be read.');
         }
-        Database.update(new Consistency_Finding__c(Id = f.Id, Officer_Decision__c = decision, Status__c = decision == 'Accepted' ? 'Dismissed' : 'Open'), AccessLevel.USER_MODE);
-        audit(f.Service_Request__c, 'OfficerFindingDecision', (f.Rule__c + ': ' + decision).left(255));
-        return shape(load(f.Service_Request__c), null);
+        List<Consistency_Finding__c> upd = new List<Consistency_Finding__c>();
+        List<String> decided = new List<String>();
+        for (Consistency_Finding__c f : [
+            SELECT Id, Rule__c
+            FROM Consistency_Finding__c
+            WHERE Id IN :changes.keySet() AND Service_Request__c = :requestId
+            WITH USER_MODE
+        ]) {
+            Map<String, Object> m = changes.get(f.Id);
+            Consistency_Finding__c row = new Consistency_Finding__c(Id = f.Id);
+            if (m.containsKey('item')) {
+                row.Return_Item__c = text(m.get('item'), 255);
+            }
+            if (m.containsKey('comment')) {
+                row.Return_Comment__c = text(m.get('comment'), 4000);
+            }
+            if (m.containsKey('decision')) {
+                String decision = String.valueOf(m.get('decision'));
+                if (decision != RETURN_IT && decision != 'Accepted' && decision != 'Pending') {
+                    throw new AuraHandledException('Unknown decision "' + decision + '".');
+                }
+                row.Officer_Decision__c = decision;
+                row.Status__c = decision == 'Accepted' ? 'Dismissed' : 'Open';
+                if (decision == 'Pending') {
+                    row.Return_Item__c = null;
+                }
+                decided.add(f.Rule__c + ': ' + decision);
+            }
+            upd.add(row);
+        }
+        if (upd.size() != changes.size()) {
+            throw new AuraHandledException('A finding is no longer there. Reload the page.');
+        }
+        Database.update(upd, AccessLevel.USER_MODE);
+        if (!decided.isEmpty()) {
+            audit(requestId, 'OfficerFindingDecision', String.join(decided, '; ').left(255));
+        }
     }
 
     /* ------------------------------------------------------------------ helpers */
@@ -188,7 +242,7 @@ public with sharing class OnbOfficerAiController {
             SELECT Id, Name, Status__c, Stage__c, Submitted_On__c, Name_Approval_Status__c, Application_Data__c,
                 (SELECT Id, Kind__c, Content_Json__c, Input_Hash__c FROM Copilot_Notes__r),
                 (SELECT Id, Status__c, Extracted_Json__c, Requirement_Key__c FROM Documents__r ORDER BY CreatedDate DESC),
-                (SELECT Id, Rule__c, Title__c, Explanation__c, Severity__c, Status__c, Officer_Decision__c, Source__c, Evidence_Json__c
+                (SELECT Id, Rule__c, Title__c, Explanation__c, Severity__c, Status__c, Officer_Decision__c, Source__c, Evidence_Json__c, Return_Item__c, Return_Comment__c
                  FROM Consistency_Findings__r ORDER BY CreatedDate),
                 (SELECT Entry_Date__c, Who__c, Title__c, Text__c FROM History_Entries__r ORDER BY Logged_At__c DESC NULLS LAST, CreatedDate DESC LIMIT 15)
             FROM Service_Request__c
@@ -214,11 +268,12 @@ public with sharing class OnbOfficerAiController {
         return c;
     }
 
-    /** Documents that were read (Extracted), newest first; older reads of the same kind and file are dropped. */
+    /** Documents that were read (Extracted), newest first; older reads of the same kind and file are dropped. Bulk uploads
+     *  the applicant has not filed yet are not part of the application. */
     private static List<Application_Document__c> latestPerFile(List<Application_Document__c> docs) {
         List<Application_Document__c> out = new List<Application_Document__c>();
         for (Application_Document__c d : docs) {
-            if (d.Status__c == OnbDocumentReader.STATUS_EXTRACTED) {
+            if (d.Status__c == OnbDocumentReader.STATUS_EXTRACTED && d.Requirement_Key__c != OnbDocumentSorter.UNFILED) {
                 out.add(d);
             }
         }
@@ -240,6 +295,10 @@ public with sharing class OnbOfficerAiController {
         out.checksAt = OnbAi.text(k.get('at'));
         out.checksBy = OnbAi.text(k.get('by'));
         out.checksNote = note != null ? note : OnbAi.text(k.get('note'));
+        Map<String, String> requirementKeys = new Map<String, String>();
+        for (Application_Document__c d : c.docs) {
+            requirementKeys.put(d.Id, d.Requirement_Key__c);
+        }
         for (Consistency_Finding__c f : c.findings) {
             FindingRow r = new FindingRow();
             r.id = f.Id;
@@ -250,7 +309,12 @@ public with sharing class OnbOfficerAiController {
             r.explanation = f.Explanation__c;
             r.decision = f.Officer_Decision__c;
             r.status = f.Status__c;
-            r.contentDocumentId = OnbAi.text(OnbAi.obj(OnbDocumentReader.parseQuietly(f.Evidence_Json__c)).get('contentDocumentId'));
+            Map<String, Object> evidence = OnbAi.obj(OnbDocumentReader.parseQuietly(f.Evidence_Json__c));
+            r.contentDocumentId = OnbAi.text(evidence.get('contentDocumentId'));
+            r.documentId = OnbAi.text(evidence.get('documentId'));
+            r.requirementKey = requirementKeys.get(r.documentId);
+            r.item = f.Return_Item__c;
+            r.comment = f.Return_Comment__c;
             out.findings.add(r);
         }
         return out;
@@ -271,6 +335,10 @@ public with sharing class OnbOfficerAiController {
     private static String aiKey(String title) {
         String t = title.toLowerCase().replaceAll('[^a-z0-9]', '');
         return EncodingUtil.convertToHex(Crypto.generateDigest('MD5', Blob.valueOf(t))).left(16);
+    }
+
+    private static String text(Object o, Integer max) {
+        return o == null ? null : String.valueOf(o).left(max);
     }
 
     private static String now() {

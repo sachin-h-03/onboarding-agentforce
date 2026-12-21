@@ -3088,3 +3088,76 @@ c-onb-corr-summary { display: block; }
 .doc-check.is-wait { color: var(--text-muted); }
 .doc-check.is-wait::before { content: ""; flex: none; width: 10px; height: 10px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--info); border-top-color: transparent; animation: ai-spin .8s linear infinite; }
 .doc-check__vals { color: var(--text-muted); }
+
+/* ---------- Bulk upload (c-onb-bulk-upload) ---------- */
+.bulk { margin-bottom: var(--sp-5); border-color: #D5DEE8; }
+.bulk__drop { padding-block: var(--sp-5); }
+.bulk__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: 0 var(--sp-5) var(--sp-2); min-height: 32px; }
+.bulk__row { flex-wrap: wrap; }
+.bulk__row.is-ask { border-color: #E3C48F; background: #FFFAF0; }
+.bulk__text { flex: 1 1 220px; min-width: 0; }
+.bulk__select { width: auto; flex: 0 1 280px; min-width: 0; }
+@media (max-width: 640px) { .bulk__select { flex: 1 1 100%; } .bulk__bar { padding-inline: var(--sp-4); } }
+
+/* ---------- Document cards: two columns on the documents step (c-onb-documents) ---------- */
+.upload.is-warn .upload__status { background: var(--warning-tint); color: var(--warning); }
+.upload.is-bad .upload__status { background: var(--danger-tint); color: var(--danger); }
+.upload.is-wait .upload__status { background: var(--info-tint); color: var(--info); }
+.upload__state { height: 20px; }
+.file__icon--image { color: var(--info); }
+.upload .doc-check__vals { display: block; margin-top: 2px; }
+/* at most two columns; one when a card would be narrower than 360px */
+.doc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(360px, calc(50% - 8px))), 1fr)); gap: var(--sp-4); }
+.doc-grid > * { display: flex; min-width: 0; }
+.doc-grid .upload { flex: 1; min-width: 0; display: flex; flex-direction: column; border-radius: var(--radius-lg); border-top: 3px solid var(--border-strong); }
+.doc-grid .upload.is-ok { border-top-color: var(--success); }
+.doc-grid .upload.is-warn { border-top-color: var(--warning-accent); }
+.doc-grid .upload.is-bad, .doc-grid .upload.has-error { border-top-color: var(--danger); }
+.doc-grid .upload.is-wait { border-top-color: var(--info); }
+.doc-grid .grow { min-width: 0; }
+.doc-grid .upload__desc { line-height: 1.45; }
+.doc-grid .file { align-items: flex-start; padding: var(--sp-3); border-radius: var(--radius); transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
+.doc-grid .file__icon { width: 36px; height: 36px; background: var(--danger-tint); border-color: transparent; transition: transform var(--dur) var(--ease); }
+.doc-grid .file__icon--image { background: var(--info-tint); }
+.doc-grid .doc-check { margin-top: var(--sp-2); padding: 6px 10px; border-radius: var(--radius-sm); background: var(--bg-surface); }
+.doc-grid .doc-check.is-ok { background: var(--success-tint); }
+.doc-grid .doc-check.is-warn { background: var(--warning-tint); }
+.doc-grid .doc-check.is-bad { background: var(--danger-tint); }
+/* an empty card fills its height with the drop area; with files it becomes a slim "add another" bar at the bottom */
+.doc-grid .dropzone { flex: 1 0 auto; min-height: 88px; border-radius: var(--radius); }
+.doc-grid .dropzone.is-more { flex: 0 0 auto; min-height: 0; margin-top: auto; padding: 10px var(--sp-3); background: transparent; border-color: var(--border-strong); }
+.doc-grid .dropzone .icon { transition: transform var(--dur) var(--ease); }
+@media (hover: hover) {
+  .doc-grid .upload:hover { box-shadow: 0 2px 6px rgba(32, 34, 36, .06), 0 10px 28px rgba(32, 34, 36, .09); }
+  .doc-grid .file:hover { background: #fff; border-color: var(--border-strong); box-shadow: var(--shadow); }
+  .doc-grid .dropzone.is-more:hover { background: var(--brand-red-tint-2); border-color: var(--brand-red); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .doc-grid .upload { transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
+  .doc-grid .upload:hover { transform: translateY(-2px); }
+  .doc-grid .file:hover .file__icon { transform: scale(1.06); }
+  .doc-grid .dropzone:hover .icon { transform: translateY(-3px); }
+}
+
+/* Document Generation: the same cards. Here the list item is the card (generated file on top, notarised copy below), so the upload box inside it stays flat */
+.doc-grid.dg-docs { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(400px, calc(50% - 8px))), 1fr)); }
+.dg-docs .dg-doc { flex-direction: column; border-radius: var(--radius-lg); border-top: 3px solid var(--border-strong); }
+.dg-docs .dg-doc.is-done { border-top-color: var(--success); }
+.dg-docs .dg-doc.is-ntr, .dg-docs .dg-doc:has(.upload.is-wait) { border-top-color: var(--info); }
+.dg-docs .dg-doc:has(.upload.is-warn) { border-top-color: var(--warning-accent); }
+.dg-docs .dg-doc:has(.upload.is-bad), .dg-docs .dg-doc:has(.upload.has-error) { border-top-color: var(--danger); }
+.dg-docs .dg-doc__gen { transition: background var(--dur) var(--ease); }
+.dg-docs .dg-doc__gen .grow { overflow-wrap: anywhere; }
+.dg-docs .dg-doc__gen .btn { flex: none; }
+.dg-docs .dg-doc__up { flex: 1; display: flex; flex-direction: column; }
+.dg-docs .dg-doc__up > c-onb-document-upload { flex: 1; display: flex; min-width: 0; }
+.doc-grid.dg-docs .upload { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+@media (hover: hover) {
+  .dg-docs .dg-doc:hover { box-shadow: 0 2px 6px rgba(32, 34, 36, .06), 0 10px 28px rgba(32, 34, 36, .09); }
+  .dg-docs .dg-doc__gen:hover { background: #fff; }
+  .doc-grid.dg-docs .upload:hover { box-shadow: none; transform: none; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .dg-docs .dg-doc { transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
+  .dg-docs .dg-doc:hover { transform: translateY(-2px); }
+}

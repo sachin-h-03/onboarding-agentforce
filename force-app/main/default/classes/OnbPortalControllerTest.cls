@@ -99,6 +99,7 @@ private class OnbPortalControllerTest {
             'contactEmail' => 'me@example.com',
             'website' => '', // cleared
             'holders' => 'corporates',
+            'ownership' => OnbShareholderRuleTest.ownership(new List<String>{ 'corporate' }),
             'officers' => new List<Object>{ new Map<String, Object>{ 'name' => 'A Director' } },
             'bad key!' => 'ignored'
         };

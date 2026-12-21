@@ -1,7 +1,9 @@
-import { LightningElement, api } from 'lwc';
+import { LightningElement, api, wire } from 'lwc';
 import { loadStyle } from 'lightning/platformResourceLoader';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { notifyRecordUpdateAvailable } from 'lightning/uiRecordApi';
+import { MessageContext, publish, subscribe, unsubscribe, APPLICATION_SCOPE } from 'lightning/messageService';
+import REVIEW_CHANNEL from '@salesforce/messageChannel/OnbReview__c';
 import ONBOARDING_ASSETS from '@salesforce/resourceUrl/onboardingAssets';
 import getApplication from '@salesforce/apex/OnbOfficerController.getApplication';
 import saveDecision from '@salesforce/apex/OnbOfficerController.saveDecision';
@@ -26,6 +28,9 @@ const TOAST_VARIANT = { success: 'success', info: 'info', warning: 'warning', er
  *
  * The decision is applied to the application exactly as the portal does it (c/onbStore + openRound), so the applicant's
  * portal reads the same shape it writes.
+ *
+ * Findings the officer marks "Return to applicant" in the review copilot (c-onb-officer-copilot) arrive on the OnbReview
+ * message channel and are picked in the console; the item, the comment and what is still missing go back the same way.
  */
 export default class OnbOfficerReview extends LightningElement {
     @api recordId;
@@ -38,11 +43,44 @@ export default class OnbOfficerReview extends LightningElement {
     busy = false;
     error = '';
 
+    @wire(MessageContext) messageContext;
+    subscription = null;
+    findings = [];       // marked "Return to applicant" in the copilot
+    consoleEl = null;    // the console that already knows them
+
     connectedCallback() {
         useRealToday(true);
+        this.subscription = subscribe(this.messageContext, REVIEW_CHANNEL, (m) => this.handleMessage(m), { scope: APPLICATION_SCOPE });
+        this.tell('ready');
         Promise.all([loadStyle(this, ONBOARDING_ASSETS + '/css/portal.css').catch(() => undefined), this.load()])
             .finally(() => { this.ready = true; });
     }
+
+    disconnectedCallback() { unsubscribe(this.subscription); this.subscription = null; }
+    renderedCallback() {
+        const cons = this.reviewConsole;
+        if (cons && cons !== this.consoleEl) cons.syncFindings(this.findings); // a new console starts with an empty selection
+        this.consoleEl = cons;
+    }
+
+    /* ---------------- the review copilot ---------------- */
+    get reviewConsole() { return this.template.querySelector('c-onb-review-console'); }
+    tell(type, payload) { publish(this.messageContext, REVIEW_CHANNEL, { recordId: this.recordId, type, payload: payload || {} }); }
+    handleMessage(m) {
+        if (!m || m.recordId !== this.recordId) return;
+        const cons = this.reviewConsole, p = m.payload || {};
+        if (m.type === 'findings') { this.findings = p.findings || []; if (cons) cons.syncFindings(this.findings); }
+        else if (!cons) return;
+        else if (m.type === 'setItem') cons.setFindingItem(p.id, p.item);
+        else if (m.type === 'setComment') cons.setFindingComment(p.id, p.comment);
+        else if (m.type === 'show') cons.showRequest();
+    }
+    handleFindingsState(e) { this.tell('state', e.detail); }
+    handleFindingsRemoved(e) {
+        this.findings = this.findings.filter((f) => e.detail.ids.indexOf(f.id) < 0);
+        this.tell('removed', e.detail);
+    }
+    handleFindingFocus(e) { this.tell('focusFinding', e.detail); }
 
     get isBackend() { return true; }
     get showConsole() { return this.ready && !this.error && !!this.definition; }
@@ -54,7 +92,10 @@ export default class OnbOfficerReview extends LightningElement {
             .then((json) => { if (json) applyJourney(json); }, () => undefined) // none: the built-in journey
             .then(() => getApplication({ requestId: this.recordId }))
             .then((rec) => { this.error = ''; this.show(rec); })
-            .catch((e) => { this.error = this.messageOf(e, 'The application could not be loaded.'); });
+            .catch((e) => { 
+                this.error = this.messageOf(e, 'The application could not be loaded.');
+                this.tell('state', { available: false, reason: 'The review below could not be opened', options: [], links: {}, total: 0, missing: 0 });
+            });
     }
     /** The submitted application, read-only, as the portal would show it to the Authority */
     show(rec) {
@@ -102,8 +143,10 @@ export default class OnbOfficerReview extends LightningElement {
         })
             .then((res) => {
                 this.show(res.request);
-                const cons = this.template.querySelector('c-onb-review-console');
+                this.findings = [];
+                const cons = this.reviewConsole;
                 if (cons) cons.clearSelection();
+                this.tell('saved', { decision }); // the copilot reloads its findings: returned ones are no longer picked
                 this.toast(done.title, res.message || done.text, 'success');
                 notifyRecordUpdateAvailable([{ recordId: this.recordId }]).catch(() => undefined);
             })

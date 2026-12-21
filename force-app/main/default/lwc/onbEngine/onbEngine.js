@@ -27,7 +27,7 @@
 import { DEFINITION, OFFICER_FIELDS, UBO_FIELDS, ACTIVITIES, FACILITY_LABEL, NAME_APPROVAL, NOTARIZATION_SERVICE, STAGE_INFO, onJourney } from 'c/onbServiceConfig';
 import { STEP_STATUS_LABEL, RETURNED_STATUSES, STAGE2_OPEN } from 'c/onbContentConfig';
 import { APP_ID, todayIso, SR_PREFIX } from 'c/onbDummyData';
-import { rule, resolve, isStage2, numberSteps, impact as driverImpact, normalise, visibleQuestions, fixedOf, QUESTION_BY_KEY, NameCheck, calculateFees, isEmpty } from 'c/onbRules';
+import { rule, resolve, isStage2, numberSteps, impact as driverImpact, normalise, visibleQuestions, fixedOf, QUESTION_BY_KEY, NameCheck, calculateFees, isEmpty, optLabel } from 'c/onbRules';
 import { analyse, CID, THRESH, fp, fmtN, SCHEMA, optionsOf, fullName } from 'c/onbOwnershipModel';
 
 
@@ -307,9 +307,18 @@ export class Journey {
         return { patch, imp };
     }
     applyDrivers(patch, imp) {
-        const d = this.S.data;
-        Object.assign(d, patch);
-        const n = normalise(d);
+        Object.assign(this.S.data, patch);
+        this.followDrivers(imp);
+        this.resolveJourney();
+        this.changed();
+        if (this.S.unlocked) this.saveDraft(true);
+        const dl = imp.stepDelta;
+        if (this.S.unlocked && (dl.plus || dl.minus || imp.docsAdded.length))
+            this.toast('Application updated', [dl.plus ? dl.plus + ' step' + (dl.plus > 1 ? 's' : '') + ' added' : '', dl.minus ? dl.minus + ' removed' : '', imp.docsAdded.length ? imp.docsAdded.length + ' new document' + (imp.docsAdded.length > 1 ? 's' : '') : ''].filter(Boolean).join(' · '), 'info');
+    }
+    /** What follows from changed set-up answers, whoever changed them: derived values, steps to check again, declaration */
+    followDrivers(imp) {
+        const d = this.S.data, n = normalise(d);
         if (n.facility) d.facility = n.facility;
         const ent = QUESTION_BY_KEY.entity.options.filter((o) => o.v === d.entity)[0];
         if (ent) d.legalEntity = ent.legal;
@@ -318,12 +327,24 @@ export class Journey {
         imp.review.forEach((r) => { d.reviewFlags[r.step.key] = r.why; });
         imp.restored.forEach((r) => { d.reviewFlags[r.step.key] = 'This step is back with the answers you entered earlier - check they still apply.'; });
         if (imp.significant) d.declaration = false; // the application changed under the declaration - confirm it again
+    }
+    /**
+     * Answers saved outside the form (by the agent), already confirmed there: put them in and let the journey follow,
+     * exactly as if the applicant had chosen them - the steps, sections and fields depend on the set-up answers.
+     * answers: the saved answers; keys: the ones that changed (blank in answers = removed).
+     */
+    takeAnswers(answers, keys) {
+        const S = this.S, before = clone(S.data), at = this.step().key;
+        const none = (v) => v == null || v === '' || (typeof v === 'object' && !Object.keys(v).length); // false is an answer
+        keys.forEach((k) => { if (none(answers[k])) delete S.data[k]; else S.data[k] = clone(answers[k]); });
+        this.ensureData(); this.syncDerived();
+        const imp = S.readOnly ? null : driverImpact(S.baseDef, before, S.data, (st, d) => this.describeData(st, d));
+        const setupChanged = !!imp && imp.changes.length > 0;
+        if (setupChanged) this.followDrivers(imp);
         this.resolveJourney();
-        this.changed();
-        if (this.S.unlocked) this.saveDraft(true);
-        const dl = imp.stepDelta;
-        if (this.S.unlocked && (dl.plus || dl.minus || imp.docsAdded.length))
-            this.toast('Application updated', [dl.plus ? dl.plus + ' step' + (dl.plus > 1 ? 's' : '') + ' added' : '', dl.minus ? dl.minus + ' removed' : '', imp.docsAdded.length ? imp.docsAdded.length + ' new document' + (imp.docsAdded.length > 1 ? 's' : '') : ''].filter(Boolean).join(' · '), 'info');
+        S.current = Math.max(0, this.steps().findIndex((st) => st.key === at)); // same step, or the set-up when it no longer applies
+        if (!S.unlocked && !S.readOnly && this.isValid(0)) S.unlocked = true; // the set-up questions are answered
+        if (setupChanged && imp.significant && S.unlocked) this.saveDraft(true); // keep the "check again" notes and the cleared declaration
     }
     /** View-model for the impact dialog */
     impactVm(imp) {
@@ -659,7 +680,7 @@ export class Journey {
         if (['branch-uae', 'branch-foreign'].indexOf(d.entity) > -1) d.branchName = trimv(d.parentName) ? trimv(d.parentName).replace(/\s*\(branch\)\s*$/i, '') + ' (Branch)' : '';
         else delete d.branchName;
     }
-    own() { return analyse(this.S.data.ownership, this.companyName()); }
+    own() { return analyse(this.S.data.ownership, this.companyName(), normalise(this.S.data).holders); }
     findField(name) {
         if (name === 'paymentMethod') return { name: 'paymentMethod', label: 'Payment option', type: 'radio', required: true };
         return allFields(this.step()).filter((f) => f.name === name)[0] || allFields(this.origStep(this.step().key) || {}).filter((f) => f.name === name)[0] || null;
@@ -723,6 +744,8 @@ export class Journey {
             case 'officers':
                 if (!d.officers.length) res.messages.push({ text: 'Add at least one officer.' });
                 this.roleRules(st).forEach((r) => { const n = this.roleCount(r[0]); if (n < r[1]) res.messages.push({ text: 'Appoint ' + r[2].replace(/^At least/, 'at least') + (r[1] > 1 ? ' (' + n + ' added)' : '') + '.' }); });
+                // companies only: no person can be a shareholder
+                if (normalise(d).holders === 'corporates') d.officers.filter((o) => (o.roles || []).indexOf('Shareholder') > -1).forEach((o) => res.messages.push({ text: o.name + ' has the Shareholder role, but you chose “' + optLabel('holders', 'corporates') + '”. Remove the role, or change your set-up answer.' }));
                 break;
             case 'share-capital':
                 this.own().blocking.forEach((c) => res.messages.push({ text: c[1], target: 'own-root' }));

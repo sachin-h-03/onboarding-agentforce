@@ -78,7 +78,7 @@ public with sharing class OnbReadinessService {
                 roleGaps(st, r, et, gaps);
             }
             when 'share-capital' {
-                shareGaps(st, r, gaps);
+                shareGaps(st, r, ctx, gaps);
             }
             when 'ubo' {
                 if (partiesWithRole(r, 'Beneficial Owner').isEmpty()) {
@@ -151,15 +151,25 @@ public with sharing class OnbReadinessService {
         }
     }
 
-    private static void shareGaps(Onb_Step__mdt st, Service_Request__c r, List<Gap> gaps) {
+    private static void shareGaps(Onb_Step__mdt st, Service_Request__c r, Map<String, Object> ctx, List<Gap> gaps) {
         List<Entity_Party__c> holders = partiesWithRole(r, 'Shareholder');
         if (holders.isEmpty()) {
             gaps.add(gap(st, 'SHAREHOLDER_MISSING', 'Add at least one shareholder.', null));
             return;
         }
+        Integer people = 0;
+        Integer companies = 0;
         Decimal total = 0;
         for (Entity_Party__c p : holders) {
+            if (p.Party_Type__c == 'Individual') {
+                people++;
+            } else if (p.Party_Type__c == 'Corporate') {
+                companies++;
+            }
             total += p.Share_Percent__c == null ? 0 : p.Share_Percent__c;
+        }
+        for (String problem : OnbShareholderRule.problems(ctx, people, companies)) {
+            gaps.add(gap(st, 'SHAREHOLDER_TYPE', problem, null));
         }
         if (total != 100) {
             gaps.add(gap(st, 'SHARES_TOTAL', 'Shareholdings add up to ' + total.stripTrailingZeros().toPlainString() + '%; they must total 100%.', null));

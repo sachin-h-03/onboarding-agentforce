@@ -5,13 +5,14 @@
  * ContentDocument id (OnbAi.fileInput). The model is asked for JSON; json() strips the markdown fences models like to
  * add and parses it, so callers work with maps.
  *
- * Templates used: Onb_Read_Document (P4), Onb_Explain_Return_Item (P6), Onb_Officer_Summary (I1),
+ * Templates used: Onb_Read_Document (P4), Onb_Sort_Document (bulk upload), Onb_Explain_Return_Item (P6), Onb_Officer_Summary (I1),
  * Onb_Consistency_Review (I2). They live in genAiPromptTemplates/ and can be tuned in Prompt Builder.
  *
  * Tests cannot call the model: they set OnbAi.mocks (template name -> response text) instead.
  */
 public without sharing class OnbAi {
     public static final String READ_DOCUMENT = 'Onb_Read_Document';
+    public static final String SORT_DOCUMENT = 'Onb_Sort_Document';
     public static final String EXPLAIN_ITEM = 'Onb_Explain_Return_Item';
     public static final String OFFICER_SUMMARY = 'Onb_Officer_Summary';
     public static final String CONSISTENCY_REVIEW = 'Onb_Consistency_Review';
@@ -39,6 +40,22 @@ public without sharing class OnbAi {
             }
             return mocks.get(templateName);
         }
+        try {
+            ConnectApi.EinsteinPromptTemplateGenerationsRepresentation res = ConnectApi.EinsteinLLM.generateMessagesForPromptTemplate(templateName, request(inputs));
+            if (res == null || res.generations == null || res.generations.isEmpty() || String.isBlank(res.generations[0].text)) {
+                throw new OnbException('The AI service returned no answer.');
+            }
+            return res.generations[0].text;
+        } catch (OnbException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new OnbException('The AI service could not be reached: ' + e.getMessage());
+        }
+    }
+
+    /** The Connect API request: files are passed by id, everything else as text. */
+    @TestVisible
+    private static ConnectApi.EinsteinPromptTemplateGenerationsInput request(Map<String, Object> inputs) {
         ConnectApi.EinsteinPromptTemplateGenerationsInput req = new ConnectApi.EinsteinPromptTemplateGenerationsInput();
         Map<String, ConnectApi.WrappedValue> params = new Map<String, ConnectApi.WrappedValue>();
         for (String k : inputs.keySet()) {
@@ -51,17 +68,7 @@ public without sharing class OnbAi {
         req.isPreview = false;
         req.additionalConfig = new ConnectApi.EinsteinLlmAdditionalConfigInput();
         req.additionalConfig.applicationName = 'PromptTemplateGenerationsInvocable';
-        try {
-            ConnectApi.EinsteinPromptTemplateGenerationsRepresentation res = ConnectApi.EinsteinLLM.generateMessagesForPromptTemplate(templateName, req);
-            if (res == null || res.generations == null || res.generations.isEmpty() || String.isBlank(res.generations[0].text)) {
-                throw new OnbException('The AI service returned no answer.');
-            }
-            return res.generations[0].text;
-        } catch (OnbException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new OnbException('The AI service could not be reached: ' + e.getMessage());
-        }
+        return req;
     }
 
     /** The template's answer parsed as a JSON object. */

@@ -1,0 +1,15 @@
+<template>
+    <div lwc:if={hasOptions} class={rootClass}>
+        <ul class="opts" aria-label="Choose an answer">
+            <template for:each={options} for:item="o">
+                <li key={o.key}>
+                    <button type="button" class={o.cls} data-key={o.key} disabled={locked} aria-pressed={o.pressed} onclick={handleClick}>
+                        <span class="opt__label">{o.label}</span>
+                        <span lwc:if={o.description} class="opt__desc">{o.description}</span>
+                    </button>
+                </li>
+            </template>
+        </ul>
+        <p class="note" aria-live="polite">{note}</p>
+    </div>
+</template>

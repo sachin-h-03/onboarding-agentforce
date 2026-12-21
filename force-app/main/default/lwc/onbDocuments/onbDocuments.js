@@ -1,10 +1,13 @@
 import { LightningElement, api } from 'lwc';
 import { INFO } from 'c/onbContentConfig';
 import { toast, download } from 'c/onbUtils';
+import { realRequestId } from 'c/onbAiFiles';
 
 /**
  * c-onb-documents - documents step (prototype renderDocuments / mountUploads).
  * @api step (uploads[], corrContext[]), uploads (values: { key: files[] }), generated [names], readOnly, showErrors, companyName
+ * @api allSlots  [{ key, label, step }] every document open for the applicant, on all documents steps: what c-onb-bulk-upload
+ *                may file under (shown on a real request only)
  * @api docFiles  Salesforce record page only: stored files by Application_Document__c id (see c-onb-document-upload)
  */
 export default class OnbDocuments extends LightningElement {
@@ -15,10 +18,12 @@ export default class OnbDocuments extends LightningElement {
     @api showErrors = false;
     @api companyName = '';
     @api docFiles = null;
+    @api allSlots = [];
 
     demoNote = INFO.demoUploads;
 
     get editable() { return !this.readOnly; }
+    get showBulk() { return this.editable && (this.allSlots || []).length > 1 && !!realRequestId(); }
     get hasGenerated() { return (this.generated || []).length > 0; }
     get generatedList() { return (this.generated || []).map((g) => ({ key: g, name: g, label: 'Download ' + g })); }
     get uploadDesc() {

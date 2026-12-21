@@ -96,7 +96,7 @@
                                     </label>
                                     <template lwc:if={sec.whole.showComment}>
                                         <div class={sec.whole.commentCls}>
-                                            <label class="label" for={sec.whole.commentId}>Comment for the applicant <span class="req">*</span></label>
+                                            <label class="label" for={sec.whole.commentId}>Comment for the applicant <span class="req">*</span><span lwc:if={sec.whole.fromFinding} class="text-xs text-muted"> · from the review copilot</span></label>
                                             <div class="rc-reasons"><template for:each={sec.whole.reasons} for:item="r"><button key={r.key} type="button" class="chip rc-chip" data-id={r.id} data-reason={r.text} onclick={handleReason}>+ {r.text}</button></template></div>
                                             <textarea id={sec.whole.commentId} class="textarea" rows="2" data-id={sec.whole.id} data-comment={sec.whole.id} data-value={sec.whole.comment} oninput={handleComment} placeholder="What needs to change in this section?"></textarea>
                                             <p lwc:if={sec.whole.error} class="error-msg"><c-onb-icon name="alert"></c-onb-icon><span>Add a comment for the applicant.</span></p>
@@ -133,7 +133,7 @@
                                                 </label>
                                                 <template lwc:if={r.showComment}>
                                                     <div class={r.commentCls}>
-                                                        <label class="label" for={r.commentId}>Comment for the applicant <span class="req">*</span></label>
+                                                        <label class="label" for={r.commentId}>Comment for the applicant <span class="req">*</span><span lwc:if={r.fromFinding} class="text-xs text-muted"> · from the review copilot</span></label>
                                                         <div class="rc-reasons"><template for:each={r.reasons} for:item="x"><button key={x.key} type="button" class="chip rc-chip" data-id={x.id} data-reason={x.text} onclick={handleReason}>+ {x.text}</button></template></div>
                                                         <textarea id={r.commentId} class="textarea" rows="2" data-id={r.id} data-comment={r.id} data-value={r.comment} oninput={handleComment} placeholder="What is wrong, and what should the applicant do?"></textarea>
                                                         <p lwc:if={r.error} class="error-msg"><c-onb-icon name="alert"></c-onb-icon><span>Add a comment for the applicant.</span></p>
@@ -165,7 +165,7 @@
                                                     </label>
                                                     <template lwc:if={rc.whole.showComment}>
                                                         <div class={rc.whole.commentCls}>
-                                                            <label class="label" for={rc.whole.commentId}>Comment for the applicant <span class="req">*</span></label>
+                                                            <label class="label" for={rc.whole.commentId}>Comment for the applicant <span class="req">*</span><span lwc:if={rc.whole.fromFinding} class="text-xs text-muted"> · from the review copilot</span></label>
                                                             <div class="rc-reasons"><template for:each={rc.whole.reasons} for:item="x"><button key={x.key} type="button" class="chip rc-chip" data-id={x.id} data-reason={x.text} onclick={handleReason}>+ {x.text}</button></template></div>
                                                             <textarea id={rc.whole.commentId} class="textarea" rows="2" data-id={rc.whole.id} data-comment={rc.whole.id} data-value={rc.whole.comment} oninput={handleComment} placeholder="What needs to change for this person?"></textarea>
                                                             <p lwc:if={rc.whole.error} class="error-msg"><c-onb-icon name="alert"></c-onb-icon><span>Add a comment for the applicant.</span></p>
@@ -185,7 +185,7 @@
                                                             </label>
                                                             <template lwc:if={r.showComment}>
                                                                 <div class={r.commentCls}>
-                                                                    <label class="label" for={r.commentId}>Comment for the applicant <span class="req">*</span></label>
+                                                                    <label class="label" for={r.commentId}>Comment for the applicant <span class="req">*</span><span lwc:if={r.fromFinding} class="text-xs text-muted"> · from the review copilot</span></label>
                                                                     <div class="rc-reasons"><template for:each={r.reasons} for:item="x"><button key={x.key} type="button" class="chip rc-chip" data-id={x.id} data-reason={x.text} onclick={handleReason}>+ {x.text}</button></template></div>
                                                                     <textarea id={r.commentId} class="textarea" rows="2" data-id={r.id} data-comment={r.id} data-value={r.comment} oninput={handleComment} placeholder="What is wrong, and what should the applicant do?"></textarea>
                                                                     <p lwc:if={r.error} class="error-msg"><c-onb-icon name="alert"></c-onb-icon><span>Add a comment for the applicant.</span></p>
@@ -235,11 +235,23 @@
 
                         <ul lwc:if={hasPicked} class="rc-picks">
                             <template for:each={pickedList} for:item="p">
-                                <li key={p.key}><button type="button" class={p.cls} data-step={p.step} onclick={gotoPick}>
+                                <li key={p.key}><button type="button" class={p.cls} data-step={p.step} data-id={p.id} onclick={gotoPick}>
                                     <c-onb-icon name={p.icon} size="sm"></c-onb-icon>
                                     <span class="grow"><span class="rc-pick__title">{p.title}</span>
-                                        <span class="rc-pick__meta">{p.kindLabel}<template lwc:if={p.where}> · {p.where}</template></span>
+                                        <span class="rc-pick__meta">{p.kindLabel}<template lwc:if={p.where}> · {p.where}</template><template lwc:if={p.fromFinding}> · Review copilot</template></span>
                                         <span class="rc-pick__note">{p.note}</span></span>
+                                </button></li>
+                            </template>
+                        </ul>
+
+                        <!-- copilot findings marked to return, without an item yet -->
+                        <ul lwc:if={hasUnassigned} class="rc-picks">
+                            <template for:each={unassigned} for:item="u">
+                                <li key={u.key}><button type="button" class="rc-pick is-missing" data-id={u.id} onclick={openFinding}>
+                                    <c-onb-icon name="alert-triangle" size="sm"></c-onb-icon>
+                                    <span class="grow"><span class="rc-pick__title">{u.title}</span>
+                                        <span class="rc-pick__meta">Review copilot</span>
+                                        <span class="rc-pick__note">Choose what the applicant should correct</span></span>
                                 </button></li>
                             </template>
                         </ul>

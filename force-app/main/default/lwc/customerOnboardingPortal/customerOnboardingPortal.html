@@ -58,7 +58,7 @@
                                                     <details class="rcx-context">
                                                         <summary><c-onb-icon name="eye" size="sm"></c-onb-icon>View the whole section as submitted (read-only)</summary>
                                                         <c-onb-officers lwc:if={isOfficers} officers={values.officers} role-rules={roleRules} read-only></c-onb-officers>
-                                                        <c-onb-ownership lwc:elseif={isShares} state={values.ownership} company-name={companyName} mode="structure" read-only officers={officersLite}></c-onb-ownership>
+                                                        <c-onb-ownership lwc:elseif={isShares} state={values.ownership} company-name={companyName} holders={values.holders} mode="structure" read-only officers={officersLite}></c-onb-ownership>
                                                         <c-onb-ubo lwc:elseif={isUbo} ownership={values.ownership} company-name={companyName} ubo-other={values.uboOther} confirmed={values.uboConfirmed} read-only shares-index={sharesIndex} shares-title={sharesTitle}></c-onb-ubo>
                                                     </details>
                                                 </template>
@@ -67,11 +67,11 @@
                                                     <div lwc:if={editableShares} class="alert alert--info" style="margin-bottom:16px"><c-onb-icon name="info"></c-onb-icon><div><div class="alert__title">How it works</div>
                                                         <ol class="how-list"><li>Add <strong>share classes</strong> - nominal value, authorised and issued shares.</li><li>Add <strong>direct shareholders</strong> and allocate 100% of every class. Percentages are calculated from the value held.</li>
                                                             <li>For <strong>corporate shareholders</strong>, add their owners until natural persons are reached. UBOs (≥ 25% effective) are identified automatically.</li><li><strong>Drag</strong> any owner onto another entity to restructure - all figures recalculate instantly.</li></ol></div></div>
-                                                    <c-onb-ownership state={values.ownership} company-name={companyName} mode="structure" read-only={readOnly} officers={officersLite}></c-onb-ownership>
+                                                    <c-onb-ownership state={values.ownership} company-name={companyName} holders={values.holders} mode="structure" read-only={readOnly} officers={officersLite}></c-onb-ownership>
                                                 </template>
                                                 <c-onb-ubo lwc:elseif={isUbo} ownership={values.ownership} company-name={companyName} ubo-other={values.uboOther} confirmed={values.uboConfirmed}
                                                     read-only={readOnly} show-errors={showErrorsNow} shares-index={sharesIndex} shares-title={sharesTitle}></c-onb-ubo>
-                                                <c-onb-documents lwc:elseif={isDocuments} step={step} uploads={values.uploads} generated={generatedDocs} read-only={readOnly} show-errors={showErrorsNow} company-name={companyName}></c-onb-documents>
+                                                <c-onb-documents lwc:elseif={isDocuments} step={step} all-slots={documentSlots} uploads={values.uploads} generated={generatedDocs} read-only={readOnly} show-errors={showErrorsNow} company-name={companyName}></c-onb-documents>
                                                 <c-onb-doc-generation lwc:elseif={isDocGen} vm={docGenVm}></c-onb-doc-generation>
                                                 <c-onb-review lwc:elseif={isReview} blocks={reviewBlocks} tally={tally} rows={readinessRows} values={values} shares={shareSummary} ubo={uboSummary}
                                                     generated-count={generatedCount} read-only={readOnly} show-errors={showErrorsNow}></c-onb-review>

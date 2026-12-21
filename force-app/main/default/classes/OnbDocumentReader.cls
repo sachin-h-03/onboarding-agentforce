@@ -6,6 +6,8 @@
  * Runs in OnbAiJob as the event subscriber's user (an internal user with the Prompt Template User permission), never
  * as the applicant: the portal only uploads the file and polls for the result (OnbPortalAiController).
  *
+ * Bulk upload: a document still UNFILED is recognised first (OnbDocumentSorter), which adds sortedAs and sortConfidence.
+ *
  * Result (Application_Document__c.Extracted_Json__c):
  *   { kind, label, fileName, contentDocumentId, expectedName, readAt, documentType, readable, matchesExpected,
  *     fields: { key: { value, confidence } }, issues: [text], checks: [{ code, severity, text, blocking }], error }
@@ -109,7 +111,8 @@ public without sharing class OnbDocumentReader {
     public static void read(Set<Id> documentIds) {
         List<Application_Document__c> docs = [
             SELECT Id, Service_Request__c, Requirement_Key__c, Extracted_Json__c, Status__c,
-                Service_Request__r.Application_Data__c, Service_Request__r.Name
+                Service_Request__r.Application_Data__c, Service_Request__r.Name, Service_Request__r.Journey_Snapshot__c,
+                Service_Request__r.Entity_Type__c, Service_Request__r.Holders__c, Service_Request__r.Facility__c, Service_Request__r.Regulated__c
             FROM Application_Document__c
             WHERE Id IN :documentIds AND Status__c = :STATUS_UPLOADED
         ];
@@ -117,19 +120,25 @@ public without sharing class OnbDocumentReader {
         List<Agent_Action_Audit__c> audit = new List<Agent_Action_Audit__c>();
         for (Application_Document__c d : docs) {
             Map<String, Object> meta = OnbAi.obj(parseQuietly(d.Extracted_Json__c));
+            meta.remove('error'); // of an earlier attempt
+            Boolean unfiled = d.Requirement_Key__c == OnbDocumentSorter.UNFILED;
             Profile p = PROFILES.get(d.Requirement_Key__c);
             Map<String, Object> result;
             try {
-                if (p == null) {
+                if (p == null && !unfiled) {
                     throw new OnbException('This kind of document cannot be read automatically.');
                 }
                 Id cdId = OnbActionSupport.toId(OnbAi.text(meta.get('contentDocumentId')));
-                Map<String, Object> answer = OnbAi.json(OnbAi.READ_DOCUMENT, new Map<String, Object>{
-                    'document' => OnbAi.fileInput(cdId),
-                    'documentKind' => p.description,
-                    'fieldList' => String.join(p.fieldLines, '\n')
-                });
-                result = evaluate(p, answer, meta, OnbData.read(d.Service_Request__r.Application_Data__c), Date.today());
+                if (unfiled) {
+                    result = OnbDocumentSorter.sortAndRead(d.Service_Request__r, meta, cdId);
+                } else {
+                    Map<String, Object> answer = OnbAi.json(OnbAi.READ_DOCUMENT, new Map<String, Object>{
+                        'document' => OnbAi.fileInput(cdId),
+                        'documentKind' => p.description,
+                        'fieldList' => String.join(p.fieldLines, '\n')
+                    });
+                    result = evaluate(p, answer, meta, OnbData.read(d.Service_Request__r.Application_Data__c), Date.today());
+                }
             } catch (Exception e) {
                 result = meta.clone();
                 result.put('error', e instanceof OnbException ? e.getMessage() : 'The document could not be read.');
@@ -143,15 +152,33 @@ public without sharing class OnbDocumentReader {
                 Extracted_Json__c = JSON.serialize(result).left(131072)
             ));
             Agent_Action_Audit__c a = OnbAuditService.entry('AiReadDocument', d.Service_Request__c, null, null, ok ? 'Success' : 'Error',
-                (p == null ? d.Requirement_Key__c : p.label) + ': ' + (ok ? checksSummary(result) : String.valueOf(result.get('error'))));
+                (unfiled ? 'Bulk upload, recognised as ' + (result.get('sortedAs') == null ? 'nothing on the list' : result.get('sortedAs')) : p == null ? d.Requirement_Key__c : p.label) + ': ' + (ok ? checksSummary(result) : String.valueOf(result.get('error'))));
             a.Channel__c = 'System';
             a.Record_Id__c = d.Id;
             audit.add(a);
         }
+        save(docs, upd);
+        OnbAuditService.save(audit);
+    }
+
+    /** While the model was reading, the applicant may have filed a document elsewhere or deleted it: those results are dropped. */
+    private static void save(List<Application_Document__c> before, List<Application_Document__c> results) {
+        Map<Id, String> keyWhenRead = new Map<Id, String>();
+        for (Application_Document__c d : before) {
+            keyWhenRead.put(d.Id, d.Requirement_Key__c);
+        }
+        Map<Id, Application_Document__c> current = new Map<Id, Application_Document__c>(
+            [SELECT Id, Requirement_Key__c FROM Application_Document__c WHERE Id IN :keyWhenRead.keySet() FOR UPDATE]
+        );
+        List<Application_Document__c> upd = new List<Application_Document__c>();
+        for (Application_Document__c d : results) {
+            if (current.containsKey(d.Id) && current.get(d.Id).Requirement_Key__c == keyWhenRead.get(d.Id)) {
+                upd.add(d);
+            }
+        }
         if (!upd.isEmpty()) {
             update upd;
         }
-        OnbAuditService.save(audit);
     }
 
     /**
@@ -159,10 +186,10 @@ public without sharing class OnbDocumentReader {
      * @param meta  what the upload recorded (kind, fileName, contentDocumentId, expectedName)
      * @param data  the application's answers (names to compare with)
      */
-    @TestVisible
-    private static Map<String, Object> evaluate(Profile p, Map<String, Object> answer, Map<String, Object> meta, Map<String, Object> data, Date today) {
+    public static Map<String, Object> evaluate(Profile p, Map<String, Object> answer, Map<String, Object> meta, Map<String, Object> data, Date today) {
         Map<String, Object> out = meta.clone();
         out.put('kind', p.kind);
+        out.put('recognisedOnly', p.fieldLines.isEmpty()); // nothing is read or checked for this kind
         out.put('label', p.label);
         out.put('documentType', OnbAi.text(answer.get('documentType')));
         Boolean readable = answer.get('readable') != false;
@@ -196,11 +223,11 @@ public without sharing class OnbDocumentReader {
         out.put('issues', OnbAi.texts(answer.get('issues')));
 
         List<Map<String, Object>> checks = new List<Map<String, Object>>();
-        if (!readable || fields.isEmpty()) {
+        if (!readable || (fields.isEmpty() && !p.fieldLines.isEmpty())) {
             checks.add(check('UNREADABLE', 'warning', 'The document could not be read. Upload a sharper photo or scan with the whole page visible.', false));
         }
         if (!matches) {
-            checks.add(check('WRONG_DOCUMENT', 'critical', 'This does not look like a ' + p.label.toLowerCase() + '.', true));
+            checks.add(check('WRONG_DOCUMENT', 'critical', 'This file does not look like the document asked for here: ' + p.label + '.', true));
         }
         if (p.expiryField != null) {
             Date exp = OnbAi.isoDate(value(fields, p.expiryField));
@@ -356,7 +383,7 @@ public without sharing class OnbDocumentReader {
         return codes.isEmpty() ? 'read, no problems found' : 'read, checks: ' + String.join(codes, ', ');
     }
 
-    private static Decimal toDecimal(Object v, Decimal fallback) {
+    public static Decimal toDecimal(Object v, Decimal fallback) {
         try {
             return v == null ? fallback : Decimal.valueOf(String.valueOf(v));
         } catch (Exception e) {

@@ -156,6 +156,14 @@
         <apexClass>OnbUpdateApplicationFieldsAction</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <classAccesses>
+        <apexClass>OnbReplyOptionsCard</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>OnbShowReplyOptionsAction</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <description>Full access to onboarding applications and configuration. The audit log is read-only for everyone.</description>
     <fieldPermissions>
         <editable>true</editable>
@@ -185,6 +193,16 @@
     <fieldPermissions>
         <editable>true</editable>
         <field>Consistency_Finding__c.Title__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Consistency_Finding__c.Return_Item__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Consistency_Finding__c.Return_Comment__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>

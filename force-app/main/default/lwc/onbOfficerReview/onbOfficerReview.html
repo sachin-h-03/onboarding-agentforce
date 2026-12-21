@@ -6,6 +6,7 @@
             <div class="grow"><div class="alert__title">The review could not be opened</div>{error}</div>
             <button type="button" class="btn btn-secondary btn-sm" onclick={reload}>Try again</button>
         </div>
-        <c-onb-review-console lwc:elseif={showConsole} app={app} app-data={appData} definition={definition} backend={isBackend} busy={busy}></c-onb-review-console>
+        <c-onb-review-console lwc:elseif={showConsole} app={app} app-data={appData} definition={definition} backend={isBackend} busy={busy}
+            onfindingsstate={handleFindingsState} onfindingsremoved={handleFindingsRemoved} onfindingfocus={handleFindingFocus}></c-onb-review-console>
     </div>
 </template>

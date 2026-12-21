@@ -40,6 +40,14 @@
         <apexClass>OnbUpdateApplicationFieldsAction</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <classAccesses>
+        <apexClass>OnbReplyOptionsCard</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>OnbShowReplyOptionsAction</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <description>Lets signed-in portal applicants run the Entity Concierge agent actions when the chat runs them in the applicant's context. Each action still decides identity and record access itself (OnbAccess).</description>
     <hasActivationRequired>false</hasActivationRequired>
     <label>Onboarding Portal Agent Actions</label>

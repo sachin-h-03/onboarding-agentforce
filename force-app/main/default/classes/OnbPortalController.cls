@@ -18,7 +18,9 @@
  * answers only while the request is a draft or returned to them. Anything else is kept as stored and reported.
  * Officer decisions must come from Salesforce, so the portal's simulated officer view no longer changes real records.
  *
- * POC limit: answers saved here skip the agent's field rules (a draft may be incomplete; the form validates itself).
+ * Submission is refused when the direct shareholders do not match the set-up answer (OnbShareholderRule).
+ *
+ * POC limit: other answers saved here skip the agent's field rules (a draft may be incomplete; the form validates itself).
  */
 public without sharing class OnbPortalController {
     private static final Pattern FIELD_NAME = Pattern.compile('^[A-Za-z][A-Za-z0-9_]{0,79}$');
@@ -33,8 +35,7 @@ public without sharing class OnbPortalController {
         'Returned for payment' => new Set<String>{ 'Under review', 'Payment under verification' }
     };
     /** Statuses in which the applicant may change answers. */
-    @TestVisible
-    private static final Set<String> ANSWERS_OPEN = new Set<String>{ 'Draft', 'Returned for correction', 'Documents requested', 'Documents required' };
+    public static final Set<String> ANSWERS_OPEN = new Set<String>{ 'Draft', 'Returned for correction', 'Documents requested', 'Documents required' };
 
     @TestVisible
     private static final Map<String, Schema.SObjectField> DRIVER_FIELDS = new Map<String, Schema.SObjectField>{
@@ -276,6 +277,13 @@ public without sharing class OnbPortalController {
         if (!statusMove(r.Status__c, newStatus)) {
             refused.add('status cannot be changed from ' + r.Status__c + ' to ' + newStatus + ' from the portal');
             newStatus = r.Status__c;
+        }
+        if (r.Status__c == 'Draft' && newStatus != 'Draft') {
+            List<String> holderProblems = OnbShareholderRule.problems(data);
+            if (!holderProblems.isEmpty()) {
+                refused.add('the application was not submitted. ' + String.join(holderProblems, ' '));
+                newStatus = r.Status__c;
+            }
         }
         upd.Status__c = newStatus;
         if (newStatus != 'Draft' && r.Submitted_On__c == null) {

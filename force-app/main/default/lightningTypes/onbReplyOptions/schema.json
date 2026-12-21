@@ -1,0 +1,5 @@
+{
+    "title": "Reply Options",
+    "description": "Buttons the applicant can click instead of typing an answer",
+    "lightning:type": "@apexClassType/c__OnbReplyOptionsCard"
+}

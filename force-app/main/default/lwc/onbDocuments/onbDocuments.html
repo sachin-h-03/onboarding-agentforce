@@ -12,10 +12,13 @@
         <template lwc:if={editable}>
             <div class="alert" style="margin-bottom:16px"><c-onb-icon name="info"></c-onb-icon><div>Acceptable file types: <strong>PDF, PNG, JPG</strong> · File size: <strong>up to 5 MB</strong> unless stated on the document</div></div>
             <p class="text-xs text-muted" style="margin:-8px 0 16px">{demoNote}</p>
+            <c-onb-bulk-upload lwc:if={showBulk} slots={allSlots} uploads={uploads}></c-onb-bulk-upload>
         </template>
-        <template for:each={slots} for:item="u">
-            <c-onb-document-upload key={u.key} doc={u.doc} files={u.files} read-only={readOnly} invalid={u.invalid} doc-files={docFiles}></c-onb-document-upload>
-        </template>
+        <div class="doc-grid">
+            <template for:each={slots} for:item="u">
+                <c-onb-document-upload key={u.key} doc={u.doc} files={u.files} read-only={readOnly} invalid={u.invalid} doc-files={docFiles}></c-onb-document-upload>
+            </template>
+        </div>
     </c-onb-section>
     <details lwc:if={hasContext} class="corr-context" open>
         <summary><c-onb-icon name="lock" size="sm"></c-onb-icon>Other documents - accepted, no changes requested</summary>

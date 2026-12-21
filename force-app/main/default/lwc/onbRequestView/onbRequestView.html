@@ -26,7 +26,7 @@
                         <c-onb-drivers lwc:if={isDrivers} vm={driversVm}></c-onb-drivers>
                         <c-onb-form-step lwc:elseif={isForm} step={step} values={values} errors={noErrors} nc-rows={ncRows} read-only name-approval={nameApprovalVm}></c-onb-form-step>
                         <c-onb-officers lwc:elseif={isOfficers} officers={values.officers} role-rules={roleRules} doc-files={docFiles} read-only></c-onb-officers>
-                        <c-onb-ownership lwc:elseif={isShares} state={values.ownership} company-name={companyName} mode="structure" read-only officers={officersLite} doc-files={docFiles}></c-onb-ownership>
+                        <c-onb-ownership lwc:elseif={isShares} state={values.ownership} company-name={companyName} holders={values.holders} mode="structure" read-only officers={officersLite} doc-files={docFiles}></c-onb-ownership>
                         <c-onb-ubo lwc:elseif={isUbo} ownership={values.ownership} company-name={companyName} ubo-other={values.uboOther} confirmed={values.uboConfirmed}
                             read-only shares-index={sharesIndex} shares-title={sharesTitle}></c-onb-ubo>
                         <c-onb-documents lwc:elseif={isDocuments} step={step} uploads={values.uploads} generated={noDocs} read-only company-name={companyName} doc-files={docFiles}></c-onb-documents>

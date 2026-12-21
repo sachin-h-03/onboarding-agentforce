@@ -5,6 +5,7 @@ import { STAGE_INFO, NAME_APPROVAL } from 'c/onbServiceConfig';
 import { isStage2 } from 'c/onbRules';
 import { todayIso } from 'c/onbDummyData';
 import { fire, fmtDate, syncTextareas } from 'c/onbUtils';
+import { returnOptions, suggestItem, suggestComment } from 'c/onbFindingTargets';
 
 /* Steps the Authority cannot send back: they set up the journey, or are the submission itself. */
 const NOT_RETURNABLE = ['drivers', 'review', 'payment', 'resubmit'];
@@ -48,6 +49,13 @@ function addDays(iso, n) { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(
  * @api busy        a decision is being saved - the decision buttons are disabled
  * fires onbaction: officer-return { correction } · officer-under-review · officer-payment-received ·
  *                  officer-approve-1 / officer-approve-2 { team, checks, name } · act-as { value: 'applicant' }
+ *
+ * Review copilot (record page only): findings marked "Return to applicant" come in through syncFindings() and are picked
+ * here with a comment, exactly like items the officer ticks. The picks stay the single source: the copilot shows and
+ * edits the same item and comment.
+ * fires findingsstate { available, options, links, ... }  whenever what the copilot shows changes
+ *       findingsremoved { ids }                           the officer unticked an item that came from findings
+ *       findingfocus { id }                               the officer opens a finding that has no item yet
  */
 export default class OnbReviewConsole extends LightningElement {
     @api app = {};
@@ -57,9 +65,11 @@ export default class OnbReviewConsole extends LightningElement {
     @api busy = false;
 
     /** After the parent saved a decision: start from a clean selection. */
-    @api clearSelection() { this.sel = {}; this.tried = false; this.checks = {}; this.nameKey = ''; this.approveTried = false; }
+    @api clearSelection() { this.sel = {}; this.links = {}; this.tried = false; this.checks = {}; this.nameKey = ''; this.approveTried = false; }
 
-    sel = {};           // id → { on, comment }
+    sel = {};           // id → { on, comment, manual: ticked here, not only by a finding }
+    links = {};         // copilot finding id → { item: id in sel or '' (not chosen yet), text: its comment, title }
+    lastState = '';     // what the copilot was told last
     team = TEAMS[0];
     dueDays = 14;
     summary = DEFAULT_SUMMARY;
@@ -128,7 +138,7 @@ export default class OnbReviewConsole extends LightningElement {
     get hasLog() { return (this.app.corrections || []).length > 0; }
     toggleLog(e) { const k = e.currentTarget.dataset.no; this.logOpen = Object.assign({}, this.logOpen, { [k]: !this.logOpen[k] }); }
 
-    renderedCallback() { syncTextareas(this.template); }
+    renderedCallback() { syncTextareas(this.template); this.publishFindings(); }
 
     /* ---------------- application ---------------- */
     get status() { return (this.app && this.app.status) || ''; }
@@ -225,7 +235,7 @@ export default class OnbReviewConsole extends LightningElement {
     row(id, label, value, kind, inWhole, extra) {
         const s = this.sel[id] || {}, on = !!s.on, missing = on && this.tried && !this.okComment(s.comment);
         return Object.assign({
-            id, key: id, label, value, kind, on: on || inWhole, checked: on, disabled: inWhole, inWhole,
+            id, key: id, label, value, kind, fromFinding: on && this.linkedTo(id).length > 0, on: on || inWhole, checked: on, disabled: inWhole, inWhole,
             cls: 'rc-row' + (on ? ' is-on' : '') + (inWhole ? ' is-covered' : ''),
             comment: s.comment || '', showComment: on, commentId: 'rc-c-' + id.replace(/[^a-z0-9]/gi, '-'),
             commentCls: 'field rc-comment' + (missing ? ' has-error' : ''), error: missing,
@@ -266,22 +276,26 @@ export default class OnbReviewConsole extends LightningElement {
     setSel(id, patch) { this.sel = Object.assign({}, this.sel, { [id]: Object.assign({}, this.sel[id] || {}, patch) }); }
     handleCheck(e) {
         const id = e.target.dataset.id, on = e.target.checked;
-        this.setSel(id, { on });
-        // returning a whole section covers its fields / documents - their own picks are cleared
-        if (id.indexOf('s:') === 0 && on) {
-            const step = id.slice(2), next = Object.assign({}, this.sel);
-            Object.keys(next).forEach((k) => { if (/^(f|d|r|rf|rd):/.test(k) && k.split(':')[1] === step) delete next[k]; });
-            this.sel = next;
-        }
-        // a whole record covers its fields / documents
-        if (id.indexOf('r:') === 0 && on) {
-            const p = id.split(':'), next = Object.assign({}, this.sel);
-            Object.keys(next).forEach((k) => { const q = k.split(':'); if ((q[0] === 'rf' || q[0] === 'rd') && q[1] === p[1] && q[2] === p[2]) delete next[k]; });
-            this.sel = next;
-        }
-        if (on) this.mode = 'return';
+        if (on) { this.select(id, true); this.mode = 'return'; } else { this.setSel(id, { on: false, manual: false }); this.dropLinks(this.linkedTo(id)); }
         // eslint-disable-next-line @lwc/lwc/no-async-operation
         if (on) requestAnimationFrame(() => { const t = this.template.querySelector('[data-comment="' + id + '"]'); if (t) t.focus({ preventScroll: true }); });
+    }
+    /** Pick an item. It covers the items inside it: their own picks are cleared, comments of copilot findings move up. */
+    select(id, manual) {
+        const p = id.split(':'), next = Object.assign({}, this.sel), links = Object.assign({}, this.links);
+        let comment = (next[id] && next[id].comment) || '';
+        Object.keys(next).forEach((k) => {
+            const q = k.split(':');
+            const inside = (p[0] === 's' && q[0] !== 's' && q[1] === p[1]) || (p[0] === 'r' && (q[0] === 'rf' || q[0] === 'rd') && q[1] === p[1] && q[2] === p[2]);
+            if (!inside) return;
+            const moved = this.linkedTo(k);
+            moved.forEach((f) => { links[f] = Object.assign({}, links[f], { item: id }); });
+            if (moved.length && next[k].on) comment = this.joinComments(comment, next[k].comment);
+            delete next[k];
+        });
+        next[id] = { on: true, comment, manual };
+        this.sel = next;
+        this.links = links;
     }
     handleComment(e) { this.setSel(e.target.dataset.id, { comment: e.target.value }); }
     handleReason(e) {
@@ -294,7 +308,107 @@ export default class OnbReviewConsole extends LightningElement {
     toggleSection(e) { const k = e.currentTarget.dataset.key; this.collapsed = Object.assign({}, this.collapsed, { [k]: !this.collapsed[k] }); }
     expandAll() { this.collapsed = {}; }
     collapseAll() { const c = {}; this.steps.forEach((s) => { c[s.key] = true; }); this.collapsed = c; }
-    clearAll() { this.sel = {}; this.tried = false; }
+    clearAll() { this.sel = {}; this.tried = false; this.dropLinks(Object.keys(this.links)); }
+
+    /* ---------------- findings of the review copilot ---------------- */
+    /**
+     * The findings the officer marked "Return to applicant" (all of them, every time): new ones are picked, the ones no
+     * longer in the list are taken out again. finding: { id, key, source, title, explanation, requirementKey, documentId,
+     * item, comment } - item and comment as saved earlier, if any.
+     */
+    @api syncFindings(findings) {
+        const list = findings || [], keep = list.map((f) => f.id);
+        Object.keys(this.links).filter((id) => keep.indexOf(id) < 0).forEach((id) => this.unlink(id));
+        const fresh = list.filter((f) => !this.links[f.id]);
+        if (!fresh.length) return;
+        const options = this.findingOptions;
+        fresh.forEach((f) => {
+            const saved = f.item && options.some((o) => o.value === f.item) ? f.item : '';
+            this.link(f.id, f.title, saved || suggestItem(f, options, this.appData), f.comment || suggestComment(f));
+        });
+        this.mode = 'return';
+    }
+    /** The officer chose another item for a finding in the copilot; a comment that is only this finding's moves along */
+    @api setFindingItem(id, item) {
+        const l = this.links[id];
+        if (!l || l.item === item) return;
+        const s = this.sel[l.item], own = s && !s.manual && this.linkedTo(l.item).length === 1;
+        this.unlink(id);
+        this.link(id, l.title, item, own ? s.comment : l.text);
+        this.mode = 'return';
+    }
+    @api setFindingComment(id, comment) {
+        const l = this.links[id];
+        if (!l) return;
+        if (l.item) this.setSel(l.item, { comment });
+        else this.links = Object.assign({}, this.links, { [id]: Object.assign({}, l, { text: comment }) });
+    }
+    /** Bring the correction request into view */
+    @api showRequest() {
+        this.mode = 'return';
+        const el = this.template.querySelector('.rc-side') || this.template.querySelector('.rc-empty');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    link(id, title, item, text) {
+        // inside a section that goes back as a whole: the finding joins that pick
+        const whole = item ? 's:' + item.split(':')[1] : '', target = item && this.isOn(whole) ? whole : item;
+        if (target) {
+            const was = this.isOn(target) ? this.sel[target] : null;
+            if (!was) { this.select(target, false); this.setSel(target, { comment: this.joinComments(this.sel[target].comment, text) }); }
+            else this.setSel(target, { comment: this.joinComments(was.comment, text) });
+            this.collapsed = Object.assign({}, this.collapsed, { [target.split(':')[1]]: false });
+        }
+        this.links = Object.assign({}, this.links, { [id]: { item: target || '', text: text || '', title } });
+    }
+    unlink(id) {
+        const l = this.links[id], next = Object.assign({}, this.links);
+        delete next[id];
+        this.links = next;
+        const s = l && l.item && this.sel[l.item];
+        if (!s) return;
+        if (!s.manual && !this.linkedTo(l.item).length) { const sel = Object.assign({}, this.sel); delete sel[l.item]; this.sel = sel; return; }
+        // the item stays (ticked by the officer, or another finding): only this finding's own words go
+        if (l.text) this.setSel(l.item, { comment: (s.comment || '').replace(l.text, '').replace(/\n{2,}/g, '\n').trim() });
+    }
+    /** The officer took these findings out of the return in this screen */
+    dropLinks(ids) {
+        if (!ids.length) return;
+        const next = Object.assign({}, this.links);
+        ids.forEach((id) => { delete next[id]; });
+        this.links = next;
+        this.dispatchEvent(new CustomEvent('findingsremoved', { detail: { ids } }));
+    }
+    linkedTo(item) { return Object.keys(this.links).filter((id) => this.links[id].item === item); }
+    joinComments(a, b) {
+        const x = (a || '').trim(), y = (b || '').trim();
+        return !y || x.includes(y) ? x : !x || y.includes(x) ? y : x + '\n' + y;
+    }
+    get findingOptions() { return returnOptions(this.buildSections(false)); }
+    get unassigned() { return Object.keys(this.links).filter((id) => !this.links[id].item).map((id) => ({ key: id, id, title: this.links[id].title })); }
+    get hasUnassigned() { return this.unassigned.length > 0; }
+    openFinding(e) { this.dispatchEvent(new CustomEvent('findingfocus', { detail: { id: e.currentTarget.dataset.id } })); }
+
+    /** Tell the copilot what each finding looks like in the request - only when that changed */
+    publishFindings() {
+        if (!this.backend) return;
+        const blocked = this.blocked, state = { available: !blocked, reason: blocked ? blocked.title : '', replaces: this.hasActiveCorrection, stage: this.stage, options: [], links: {}, total: 0, missing: 0 };
+        if (!blocked) {
+            const picked = this.picked, options = this.findingOptions;
+            state.options = options.map((o) => ({ value: o.value, label: o.label, group: o.group }));
+            state.total = picked.length;
+            state.missing = this.missingComments;
+            Object.keys(this.links).forEach((id) => {
+                const l = this.links[id], s = l.item ? this.sel[l.item] : null;
+                state.links[id] = { item: l.item, comment: s ? s.comment || '' : l.text, ok: !!s && this.okComment(s.comment),
+                    sharedWith: l.item ? this.linkedTo(l.item).filter((x) => x !== id).map((x) => this.links[x].title) : [] };
+            });
+        }
+        const json = JSON.stringify(state);
+        if (json === this.lastState) return;
+        this.lastState = json;
+        this.dispatchEvent(new CustomEvent('findingsstate', { detail: JSON.parse(json) }));
+    }
 
     /* ---------------- the correction request ---------------- */
     get picked() {
@@ -312,6 +426,7 @@ export default class OnbReviewConsole extends LightningElement {
     }
     get pickedList() {
         return this.picked.map((p) => ({ key: p.id, id: p.id, title: p.title, where: p.where || '', kindLabel: p.kindLabel, icon: p.icon, step: p.step,
+            fromFinding: p.fromFinding,
             cls: 'rc-pick' + (this.okComment(p.comment) ? '' : ' is-missing'), note: this.okComment(p.comment) ? p.comment : 'Comment needed' }));
     }
     get counts() {
@@ -328,8 +443,10 @@ export default class OnbReviewConsole extends LightningElement {
         return parts.join(' · ');
     }
     get missingComments() { return this.picked.filter((p) => !this.okComment(p.comment)).length; }
-    get showErrors() { return this.tried && (!this.hasPicked || this.missingComments > 0); }
+    get showErrors() { return this.tried && (!this.hasPicked || this.missingComments > 0 || this.hasUnassigned); }
     get errorText() {
+        const u = this.unassigned.length;
+        if (u) return u + ' copilot finding' + (u > 1 ? 's' : '') + ' marked to return ' + (u > 1 ? 'have' : 'has') + ' no item yet. Choose what the applicant should correct, or undo the decision.';
         if (!this.hasPicked) return 'Choose at least one section, record, field or document to send back.';
         return this.missingComments + ' item' + (this.missingComments > 1 ? 's need' : ' needs') + ' a comment for the applicant (at least 5 characters).';
     }
@@ -341,10 +458,12 @@ export default class OnbReviewConsole extends LightningElement {
     handleDue(e) { this.dueDays = parseInt(e.target.value, 10) || 14; }
     handleSummary(e) { this.summary = e.target.value; }
     gotoPick(e) {
-        const step = e.currentTarget.dataset.step;
+        const step = e.currentTarget.dataset.step, id = e.currentTarget.dataset.id;
         if (this.collapsed[step]) this.collapsed = Object.assign({}, this.collapsed, { [step]: false });
         // eslint-disable-next-line @lwc/lwc/no-async-operation
         requestAnimationFrame(() => {
+            const ta = this.template.querySelector('textarea[data-comment="' + id + '"]'); // straight to the item and its comment
+            if (ta) { ta.scrollIntoView({ behavior: 'smooth', block: 'center' }); ta.focus({ preventScroll: true }); return; }
             const el = this.template.querySelector('[data-sec="' + step + '"]');
             if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.focus({ preventScroll: true }); }
         });
@@ -352,14 +471,15 @@ export default class OnbReviewConsole extends LightningElement {
 
     submit() {
         this.tried = true;
-        if (!this.hasPicked || this.missingComments) {
+        if (!this.hasPicked || this.missingComments || this.hasUnassigned) {
             const first = this.picked.filter((p) => !this.okComment(p.comment))[0];
             // eslint-disable-next-line @lwc/lwc/no-async-operation
             if (first) requestAnimationFrame(() => { const t = this.template.querySelector('[data-comment="' + first.id + '"]'); if (t) t.focus(); });
             return;
         }
         const items = this.picked.map((p, i) => {
-            const it = { id: 'c' + (i + 1), step: p.step, title: p.title, comment: p.comment.trim() };
+            const it = { id: 'c' + (i + 1), step: p.step, title: p.title, comment: p.comment.trim() }, findings = this.linkedTo(p.id);
+            if (findings.length) it.findings = findings; // Salesforce marks them as returned
             const parts = p.id.split(':');
             if (p.kindLabel === 'Section') it.scope = 'step';
             else if (p.kindLabel === 'Document') it.docs = [parts[2]];
@@ -418,6 +538,7 @@ export default class OnbReviewConsole extends LightningElement {
     get approveBlockers() {
         const out = [];
         if (this.hasPicked) out.push('You have ' + this.picked.length + ' item(s) selected to return - clear them, or return them instead.');
+        if (this.hasUnassigned) out.push(this.unassigned.length + ' copilot finding(s) are marked to return - undo them, or return them instead.');
         if (this.needsName && !this.nameKey) out.push('Choose the name to approve and reserve.');
         const miss = (CHECKS[this.stage] || []).filter((c) => !this.checks[c.key]).length;
         if (miss) out.push('Confirm ' + miss + ' more verification' + (miss > 1 ? 's' : '') + '.');

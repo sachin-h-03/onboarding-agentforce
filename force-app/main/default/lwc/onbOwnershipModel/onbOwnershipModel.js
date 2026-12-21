@@ -9,9 +9,12 @@
    • Deeper owners hold an explicit % of their parent entity.
    • Every share class must be 100% allocated.
    • Each corporate owner must be traced to 100% unless listed / govt-owned.
+   • Direct shareholders match the set-up answer "Who will own the company?"
+     (holders): people only, companies only, or at least one of each. Owners
+     deeper in the structure may be either. Same rule in Apex: OnbShareholderRule.
    • UBO = individual whose effective ownership ≥ 25%.
    ===================================================================== */
-import { COUNTRIES } from "c/onbServiceConfig";
+import { COUNTRIES, QUESTIONS } from "c/onbServiceConfig";
 
 export const CID = "C1", THRESH = 25;
 const num = (x) => Number(x) || 0;
@@ -73,6 +76,16 @@ export function missingFields(kind, d) {
   return out;
 }
 
+/* ---------------- who may hold shares directly (set-up answer "holders") ---------------- */
+const HOLDER_KINDS = { individuals: ['individual'], corporates: ['corporate'], mixed: ['individual', 'corporate'] };
+const KIND_WORD = { individual: 'individual', corporate: 'company' };
+/** Kinds allowed as direct shareholders. Not answered / not asked (branches): both. */
+export const holderKinds = (holders) => HOLDER_KINDS[holders] || HOLDER_KINDS.mixed;
+export function holdersLabel(holders) {
+  const q = QUESTIONS.find((x) => x.key === 'holders'), o = q && q.options.find((x) => x.v === holders);
+  return o ? o.label : holders;
+}
+
 /* Sample structure for "Load sample structure" (2 classes, indirect UBO, nested trust) */
 export const SAMPLE = {
   classes: [
@@ -92,8 +105,9 @@ export const SAMPLE = {
 
 /* ------------------------------ model ------------------------------ */
 export class Model {
-  constructor(state, companyName) {
-    this.uid = 200; this.hist = [];
+  /** @param holders the set-up answer: individuals | corporates | mixed; blank = no restriction */
+  constructor(state, companyName, holders) {
+    this.uid = 200; this.hist = []; this.holders = holders || '';
     this.load(state, companyName);
   }
   load(state, companyName) {
@@ -116,7 +130,31 @@ export class Model {
   remaining(c, excl) { return num(c.issued) - this.allocShares(c, excl); }
   eff() { const m = {}, b = this.by(); const f = (r) => m[r.id] != null ? m[r.id] : (m[r.id] = !r.parentId ? 100 : (f(b[r.parentId]) * num(r.share)) / 100); this.R().forEach(f); return m; }
   desc(id) { const s = new Set([id]); let grew = true; while (grew) { const n = s.size; this.R().forEach((r) => { if (s.has(r.parentId)) s.add(r.id); }); grew = s.size > n; } return s; }
-  validParents(id) { const d = this.desc(id); return this.R().filter((r) => r.kind !== 'individual' && !d.has(r.id)); }
+  /** The company itself is offered only to owners that may be direct shareholders (or already are). */
+  validParents(id) {
+    const d = this.desc(id), n = this.by()[id], direct = n.parentId === CID || this.canHold(n.kind);
+    return this.R().filter((r) => r.kind !== 'individual' && !d.has(r.id) && (r.id !== CID || direct));
+  }
+  canHold(kind) { return holderKinds(this.holders).includes(kind); }
+  /** Kinds the set-up answer asks for that no direct shareholder has yet */
+  missingKinds() {
+    if (!HOLDER_KINDS[this.holders]) return [];
+    const have = this.kids(CID).map((r) => r.kind);
+    return holderKinds(this.holders).filter((k) => !have.includes(k));
+  }
+  /** Why this kind cannot be a direct shareholder, or '' */
+  holderError(kind) {
+    return this.canHold(kind) ? '' : `You chose “${holdersLabel(this.holders)}” in the set-up, so ${kind === 'corporate' ? 'a company' : 'an individual'} cannot be a direct shareholder.`;
+  }
+  /** Direct shareholders against the set-up answer: [severity, message, rowId?] */
+  holderChecks() {
+    if (!HOLDER_KINDS[this.holders]) return [];
+    const label = holdersLabel(this.holders), direct = this.kids(CID);
+    const out = direct.filter((r) => !this.canHold(r.kind)).map((r) => ['err', `${r.name} is ${r.kind === 'corporate' ? 'a company' : 'an individual'}, but you chose “${label}”. Remove this shareholder, or change your set-up answer.`, r.id]);
+    const miss = this.missingKinds();
+    if (miss.length) out.push(['warn', `You chose “${label}”: add at least ${miss.map((k) => 'one ' + KIND_WORD[k]).join(' and ')} as a direct shareholder.`]);
+    return out;
+  }
   uboPath(e) { const keep = new Set(), b = this.by(); this.R().filter((r) => r.kind === 'individual' && e[r.id] >= THRESH).forEach((r) => { let c = r; while (c) { keep.add(c.id); c = b[c.parentId]; } }); return keep; }
   isExempt(r) { return r.kind === 'corporate' && (r.d.listed === 'Yes' || r.d.govOwned === 'Yes'); }
   holdSummary(r) { return (r.holdings || []).map((h) => { const c = this.cls(h.classId); return c ? c.type.replace('Other - ', '') + ' ' + fmtN(h.shares) : ''; }).filter(Boolean).join(' · '); }
@@ -138,7 +176,9 @@ export class Model {
     const out = [], e = this.eff();
     if (!this.classes.length) out.push(['err', 'No share classes defined. Add at least one class to the share capital register.']);
     this.classes.forEach((c) => { const al = this.allocShares(c), iss = num(c.issued); if (al !== iss) out.push(['warn', `Class “${c.type}”: ${fp(iss ? al / iss * 100 : 0)} allocated - ${fmtN(iss - al)} shares unallocated (must be 100%).`]); });
-    if (this.classes.length && !this.rows.some((r) => r.parentId === CID)) out.push(['warn', 'No shareholders added yet.']);
+    const holders = this.holderChecks();
+    out.push(...holders);
+    if (!holders.length && this.classes.length && !this.rows.some((r) => r.parentId === CID)) out.push(['warn', 'No shareholders added yet.']);
     this.R().filter((r) => r.kind === 'corporate' && !this.isExempt(r)).forEach((r) => { const t = this.sumKids(r.id); if (Math.abs(t - 100) > 0.001) out.push(['warn', `${r.name}: ${t ? 'owners total ' + fp(t) + ' - must be 100%' : 'ownership not yet traced to natural persons'}.`, r.id]); });
     this.R().filter((r) => r.kind !== 'company' && this.pending(r)).forEach((r) => out.push(['warn', `${r.name}: ${this.pending(r)} required field(s) pending.`, r.id]));
     const ubos = this.R().filter((r) => r.kind === 'individual' && e[r.id] >= THRESH);
@@ -155,6 +195,7 @@ export class Model {
     if (!name) return { error: dr.kind === 'individual' ? 'Enter at least the first and last name.' : 'Enter the corporate entity name.' };
     let share = 0, holdings = [];
     if (parentId === CID) {
+      if (isAdd && !this.canHold(dr.kind)) return { error: this.holderError(dr.kind) };
       holdings = dr.holdings.filter((h) => h.classId || num(h.shares)).map((h) => ({ classId: h.classId, shares: num(h.shares) }));
       if (!holdings.length) return { error: 'Add at least one class holding (class + number of shares).' };
       const seen = new Set();
@@ -205,6 +246,7 @@ export class Model {
     const n = this.by()[id], oldP = n.parentId;
     if (pid === oldP) return { error: 'Choose a different owner, or use Edit to change the share.' };
     if (pid === CID) {
+      if (!this.canHold(n.kind)) return { error: this.holderError(n.kind) };
       const c = this.cls(mv.classId), sh = num(mv.shares);
       if (!c) return { error: 'Select a share class.' };
       if (!(sh > 0)) return { error: 'Enter the number of shares.' };
@@ -221,12 +263,22 @@ export class Model {
   }
   deleteNode(id) { const b = this.by(), name = b[id].name, parentId = b[id].parentId, d = this.desc(id); this.snap(); this.rows = this.rows.filter((r) => !d.has(r.id)); return { name, parentId, removed: d.size - 1 }; }
   setShare(id, v) { this.snap(); this.by()[id].share = Math.max(0, Math.min(100, num(v))); }
-  loadSample() { this.snap(); const company = this.rows[0]; this.classes = clone(SAMPLE.classes); this.rows = [company].concat(clone(SAMPLE.rows)).map((r) => { if (r.kind !== 'company') r.name = fullName(r.kind, r.d); return r; }); this.R(); }
+  /** Sample rows that fit the set-up answer; the shares of those left out go to the first one kept. */
+  sampleRows() {
+    const rows = clone(SAMPLE.rows), keep = rows.filter((r) => r.parentId === CID && this.canHold(r.kind)), drop = new Set();
+    rows.forEach((r) => { if ((r.parentId === CID && !this.canHold(r.kind)) || drop.has(r.parentId)) drop.add(r.id); });
+    rows.filter((r) => drop.has(r.id)).forEach((r) => (r.holdings || []).forEach((h) => {
+      const own = keep[0].holdings.find((x) => x.classId === h.classId);
+      if (own) own.shares += h.shares; else keep[0].holdings.push({ ...h });
+    }));
+    return rows.filter((r) => !drop.has(r.id));
+  }
+  loadSample() { this.snap(); const company = this.rows[0]; this.classes = clone(SAMPLE.classes); this.rows = [company].concat(this.sampleRows()).map((r) => { if (r.kind !== 'company') r.name = fullName(r.kind, r.d); return r; }); this.R(); }
 }
 
 /* Pure analysis used by the SR engine (validation, review, generated documents) */
-export function analyse(state, companyName) {
-  const m = new Model(state, companyName), e = m.eff();
+export function analyse(state, companyName, holders) {
+  const m = new Model(state, companyName, holders), e = m.eff();
   return {
     model: m, eff: e, ubos: m.ubos(), blocking: m.blocking(), checks: m.checks(),
     classes: m.classes, direct: m.R().filter((r) => r.parentId === CID), owners: m.R().filter((r) => r.kind !== 'company'),

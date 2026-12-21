@@ -28,7 +28,7 @@
   }, {
     "components" : [ {
       "componentAttributes" : {
-        "clientVersion" : "WebV1",
+        "clientVersion" : "WebV2",
         "codeSettingsFile" : "",
         "deploymentName" : "Onboarding_Concierge",
         "hideChatButtonOnLoad" : "Default",

@@ -1,0 +1,30 @@
+<template>
+    <section class="upload bulk" aria-label="Add all your documents at once" ondragenter={dragOver} ondragover={dragOver} ondragleave={dragLeave} ondrop={handleDrop}>
+        <div class="upload__head"><span class="upload__status"><c-onb-icon name="upload" size="sm"></c-onb-icon></span>
+            <div class="grow"><div class="upload__title">Add all your documents at once</div>
+                <div class="upload__desc">Drop your files here. AI recognises each one, checks it and adds it to the right document below. You can move any file if it’s in the wrong place.</div></div>
+        </div>
+        <label class={dropCls} tabindex="0" onkeydown={dropKey}>
+            <c-onb-icon name="upload"></c-onb-icon>
+            <span><strong>Choose files</strong> or drag and drop · {rules.listLabel} · up to 10 files, PDFs up to 3 MB</span>
+            <input type="file" class="sr-only" accept={rules.acceptAttr} multiple onchange={handleFiles} lwc:ref="file">
+        </label>
+        <template for:each={errorRows} for:item="x"><p key={x.key} class="error-msg" style="padding:0 20px 12px" role="alert"><c-onb-icon name="alert"></c-onb-icon><span>{x.text}</span></p></template>
+        <template lwc:if={hasRows}>
+            <div class="bulk__bar"><span class="text-sm fw-medium" role="status">{summary}</span>
+                <button lwc:if={showClear} type="button" class="btn btn-link btn-sm" onclick={clearDone}>Clear finished</button></div>
+            <ul class="file-list">
+                <template for:each={fileRows} for:item="f">
+                    <li key={f.id} class={f.cls}><span class="file__icon">{f.ext}</span>
+                        <div class="grow bulk__text"><div class="file__name" title={f.name}>{f.name}</div>
+                            <div class={f.lineCls}><span>{f.line}<template lwc:if={f.vals}> <span class="doc-check__vals">({f.vals})</span></template></span></div></div>
+                        <select lwc:if={f.showSelect} class="select bulk__select" data-id={f.id} aria-label={f.selectLabel} onchange={handleSelect}>
+                            <template for:each={f.options} for:item="o"><option key={o.key} value={o.value} selected={o.selected}>{o.label}</option></template>
+                        </select>
+                        <button lwc:if={f.showDelete} type="button" class="btn btn-danger-ghost btn-sm btn-icon" data-id={f.id} aria-label={f.deleteLabel} onclick={handleDelete}><c-onb-icon name="trash" size="sm"></c-onb-icon></button>
+                    </li>
+                </template>
+            </ul>
+        </template>
+    </section>
+</template>

@@ -1,22 +1,27 @@
 <template>
-    <lightning-card icon-name="utility:sparkles" title="Review copilot">
-        <div class="slds-p-horizontal_medium">
+    <lightning-card icon-name="utility:sparkles">
+        <div slot="title" class="cp-title">
+            <button type="button" class="cp-fold" data-part="card" aria-expanded={cardExpanded} aria-controls="card" onclick={toggle}><lightning-icon icon-name={cardIcon} size="xx-small"></lightning-icon>Review copilot</button>
+            <template lwc:if={cardClosed}><template for:each={counts} for:item="c"><span key={c.key} class={c.cls}>{c.label}</span></template></template>
+        </div>
+        <div id="card" class="slds-p-horizontal_medium" hidden={cardClosed}>
             <div lwc:if={loading} class="cp-loading"><lightning-spinner alternative-text="Loading the copilot" size="small"></lightning-spinner></div>
             <div lwc:elseif={error} class="slds-notify slds-notify_alert slds-alert_error" role="alert">
                 <span>{error}</span>
                 <lightning-button class="slds-m-left_small" variant="inverse" label="Try again" onclick={load}></lightning-button>
             </div>
             <template lwc:else>
-                <p class="cp-disclaimer">AI-generated from the application data, with rule checks. Check anything important against the application before you rely on it. You decide; nothing here changes the application.</p>
+                <p class="cp-disclaimer">AI-generated from the application data, with rule checks. Check anything important against the application before you rely on it. You decide; nothing goes to the applicant until you send the correction request below.</p>
 
                 <!-- I1 summary -->
                 <section class="cp-section" aria-label="Application summary">
                     <div class="cp-section__head">
-                        <h3 class="slds-text-heading_small">Summary</h3>
+                        <h3 class="slds-text-heading_small"><button type="button" class="cp-fold" data-part="summaryPart" aria-expanded={summaryPartExpanded} aria-controls="summaryPart" onclick={toggle}><lightning-icon icon-name={summaryPartIcon} size="xx-small"></lightning-icon>Summary</button></h3>
                         <span lwc:if={summaryStale} class="cp-stale"><lightning-icon icon-name="utility:warning" size="xx-small" variant="warning"></lightning-icon>The application changed since this was written</span>
                         <span class="cp-meta">{summaryMeta}</span>
                         <lightning-button label={summaryLabel} icon-name="utility:magicwand" onclick={writeSummary} disabled={busyAny}></lightning-button>
                     </div>
+                    <div id="summaryPart" hidden={summaryPartClosed}>
                     <div lwc:if={summarising} class="cp-working"><lightning-spinner alternative-text="Writing the summary" size="x-small"></lightning-spinner><span>Reading the application and writing the summary…</span></div>
                     <template lwc:elseif={summary}>
                         <p class="cp-headline">{summary.headline}</p>
@@ -30,39 +35,72 @@
                             <ul class="slds-list_dotted"><template for:each={summary.attention} for:item="x"><li key={x.key}>{x.text}</li></template></ul></div>
                     </template>
                     <p lwc:else class="cp-empty">No summary yet. Write one to see the application at a glance: what is being set up, who owns it, what changed since the last return and what needs attention.</p>
+                    </div>
                 </section>
 
                 <!-- I2 consistency checks -->
                 <section class="cp-section" aria-label="Consistency checks">
                     <div class="cp-section__head">
-                        <h3 class="slds-text-heading_small">Consistency checks</h3>
+                        <h3 class="slds-text-heading_small"><button type="button" class="cp-fold" data-part="checksPart" aria-expanded={checksPartExpanded} aria-controls="checksPart" onclick={toggle}><lightning-icon icon-name={checksPartIcon} size="xx-small"></lightning-icon>Consistency checks</button></h3>
                         <template for:each={counts} for:item="c"><span key={c.key} class={c.cls}>{c.label}</span></template>
                         <span class="cp-meta">{checksMeta}</span>
                         <lightning-button label={checksLabel} icon-name="utility:check" onclick={check} disabled={busyAny}></lightning-button>
                     </div>
+                    <div id="checksPart" hidden={checksPartClosed}>
                     <div lwc:if={checking} class="cp-working"><lightning-spinner alternative-text="Running the checks" size="x-small"></lightning-spinner><span>Running rule checks and the AI review…</span></div>
                     <p lwc:if={checksNote} class="cp-note"><lightning-icon icon-name="utility:info" size="xx-small"></lightning-icon>{checksNote}</p>
-                    <p lwc:if={toReturnText} class="cp-note cp-note_return"><lightning-icon icon-name="utility:reply" size="xx-small"></lightning-icon>{toReturnText}</p>
+                    <p lwc:if={returnOffText} class="cp-note"><lightning-icon icon-name="utility:lock" size="xx-small"></lightning-icon>{returnOffText}</p>
+                    <div lwc:if={requestBar} class="cp-bar" role="status">
+                        <div class="cp-bar__text"><strong>{requestBar.title}</strong><span>{requestBar.text}</span></div>
+                        <lightning-button label="Review and send" icon-name="utility:arrowdown" icon-position="right" onclick={goToRequest}></lightning-button>
+                    </div>
                     <p lwc:if={noFindings} class="cp-empty">No open findings.</p>
                     <p lwc:if={showIntro} class="cp-empty">Run the checks to compare the share register, officers, passports and documents with each other. Rules raise definite problems; the AI review adds observations for you to judge.</p>
                     <ul lwc:if={hasOpen} class="cp-list">
                         <template for:each={openFindings} for:item="f">
-                            <li key={f.id} class={f.rowCls}>
+                            <li key={f.id} class={f.rowCls} data-finding={f.id}>
                                 <div class="cp-finding__head">
                                     <lightning-icon icon-name={f.sevIcon} size="x-small" variant={f.sevVariant} alternative-text={f.severity}></lightning-icon>
                                     <span class={f.sevCls}>{f.severity}</span>
                                     <span lwc:if={f.isAi} class="cp-src cp-src_ai" title="Observation of the AI review - judge it yourself">AI</span>
                                     <span lwc:else class="cp-src" title="Raised by a rule check">Rule</span>
                                     <span class="cp-finding__title">{f.title}</span>
+                                    <span lwc:if={f.editable} class={f.stateCls}>{f.stateText}</span>
                                 </div>
                                 <template for:each={f.lines} for:item="l"><p key={l.key} class="cp-finding__text">{l.text}</p></template>
                                 <div class="cp-finding__acts">
                                     <lightning-button lwc:if={f.hasDoc} variant="base" label="Open document" icon-name="utility:file" data-doc={f.contentDocumentId} onclick={openDoc}></lightning-button>
-                                    <lightning-button-group>
-                                        <lightning-button label="Return to applicant" data-id={f.id} data-decision="Return to applicant" onclick={decide} disabled={f.busy}></lightning-button>
-                                        <lightning-button label="Accept as is" data-id={f.id} data-decision="Accepted" onclick={decide} disabled={f.busy}></lightning-button>
+                                    <lightning-button lwc:if={f.returning} variant="base" label="Undo" data-id={f.id} data-decision="Pending" onclick={decide}></lightning-button>
+                                    <lightning-button-group lwc:else>
+                                        <lightning-button label="Return to applicant" data-id={f.id} data-decision="Return to applicant" onclick={decide} disabled={returnOff}></lightning-button>
+                                        <lightning-button label="Accept as is" data-id={f.id} data-decision="Accepted" onclick={decide} disabled={checking}></lightning-button>
                                     </lightning-button-group>
                                 </div>
+                                <template lwc:if={f.returning}>
+                                    <!-- the same item and comment as in the correction request below -->
+                                    <div lwc:if={f.editable} class="cp-return">
+                                        <div class="slds-form-element cp-return__item">
+                                            <label class="slds-form-element__label" for={f.itemId}><abbr class="slds-required" title="required">*</abbr>Item the applicant corrects</label>
+                                            <div class="slds-form-element__control"><div class="slds-select_container">
+                                                <select id={f.itemId} class="slds-select" data-id={f.id} data-item={f.itemValue} onchange={handleItem}>
+                                                    <option value="" disabled selected={f.noneSelected}>Choose an item</option>
+                                                    <template for:each={f.groups} for:item="g">
+                                                        <optgroup key={g.key} label={g.label}>
+                                                            <template for:each={g.options} for:item="o"><option key={o.key} value={o.value} selected={o.selected}>{o.label}</option></template>
+                                                        </optgroup>
+                                                    </template>
+                                                </select>
+                                            </div></div>
+                                            <div lwc:if={f.itemHelp} class="slds-form-element__help">{f.itemHelp}</div>
+                                        </div>
+                                        <div class="cp-return__comment">
+                                            <lightning-textarea label="Comment for the applicant" required placeholder="What is wrong, and what should the applicant do?" data-id={f.id} value={f.comment} onchange={handleComment} onblur={handleCommentDone}></lightning-textarea>
+                                            <lightning-button lwc:if={f.canUseWording} variant="base" label="Use the finding’s wording" data-id={f.id} onclick={handleUseWording}></lightning-button>
+                                            <p lwc:if={f.sharedText} class="cp-return__hint">{f.sharedText}</p>
+                                        </div>
+                                    </div>
+                                    <p lwc:else class="cp-note cp-note_return">{f.waitText}</p>
+                                </template>
                             </li>
                         </template>
                     </ul>
@@ -79,12 +117,13 @@
                                     </div>
                                     <div class="cp-finding__acts">
                                         <lightning-button lwc:if={f.hasDoc} variant="base" label="Open document" icon-name="utility:file" data-doc={f.contentDocumentId} onclick={openDoc}></lightning-button>
-                                        <lightning-button lwc:if={f.decided} variant="base" label="Undo" data-id={f.id} data-decision="Pending" onclick={decide} disabled={f.busy}></lightning-button>
+                                        <lightning-button lwc:if={f.canUndo} variant="base" label={f.undoLabel} data-id={f.id} data-decision="Pending" onclick={decide}></lightning-button>
                                     </div>
                                 </li>
                             </template>
                         </ul>
                     </template>
+                    </div>
                 </section>
             </template>
         </div>

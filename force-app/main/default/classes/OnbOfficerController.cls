@@ -44,7 +44,7 @@ public with sharing class OnbOfficerController {
      * Saves the officer's decision.
      * @param decision       return | approve-1 | approve-2 | under-review | payment-received
      * @param stateJson      the portal state after the decision ({ app, draft }), built by the console
-     * @param correctionJson for return: { stage, dueBy, officer, summary, items: [{ step, title, comment, scope, fields, docs, record }] }
+     * @param correctionJson for return: { stage, dueBy, officer, summary, items: [{ step, title, comment, scope, fields, docs, record, findings }] }
      * @param baseVersion    the version the officer was looking at (PortalRequest.version)
      */
     public class DocumentFile {
@@ -130,7 +130,9 @@ public with sharing class OnbOfficerController {
                 when 'return' {
                     upd.Status__c = 'Returned for correction';
                     upd.Correction_Draft__c = null; // a new request replaces any correction in progress
-                    msg = returnItems(r, stage, readCorrection(correctionJson));
+                    Map<String, Object> corr = readCorrection(correctionJson);
+                    msg = returnItems(r, stage, corr);
+                    markReturned(r.Id, corr);
                     app.remove('correction'); // the round records are the correction now
                     app.remove('corrections');
                 }
@@ -192,6 +194,23 @@ public with sharing class OnbOfficerController {
         } catch (OnbException e) {
             throw new AuraHandledException(e.getMessage());
         }
+    }
+
+    /** The copilot findings the returned items came from (items[].findings) have been sent: no longer part of the next return. */
+    private static void markReturned(Id requestId, Map<String, Object> corr) {
+        Set<String> ids = new Set<String>();
+        for (Object o : OnbAi.items(corr.get('items'))) {
+            ids.addAll(OnbAi.texts(OnbAi.obj(o).get('findings')));
+        }
+        if (ids.isEmpty()) {
+            return;
+        }
+        List<Consistency_Finding__c> sent = [SELECT Id FROM Consistency_Finding__c WHERE Service_Request__c = :requestId AND Id IN :ids WITH USER_MODE];
+        for (Consistency_Finding__c f : sent) {
+            f.Officer_Decision__c = 'Return to applicant';
+            f.Status__c = 'Returned';
+        }
+        Database.update(sent, AccessLevel.USER_MODE);
     }
 
     /* ------------------------------------------------------------------ helpers */

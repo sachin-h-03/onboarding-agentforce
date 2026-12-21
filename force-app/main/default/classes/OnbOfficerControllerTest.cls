@@ -76,6 +76,21 @@ private class OnbOfficerControllerTest {
     }
 
     @IsTest
+    static void returnMarksTheCopilotFindingsItCameFrom() {
+        Service_Request__c r = app('Under review', 1);
+        Consistency_Finding__c sent = new Consistency_Finding__c(Service_Request__c = r.Id, Rule__c = 'NAMES_SAME', Status__c = 'Open', Officer_Decision__c = 'Return to applicant');
+        Consistency_Finding__c untouched = new Consistency_Finding__c(Service_Request__c = r.Id, Rule__c = 'GM_MISSING', Status__c = 'Open', Officer_Decision__c = 'Pending');
+        insert new List<Consistency_Finding__c>{ sent, untouched };
+        Map<String, Object> c = (Map<String, Object>) JSON.deserializeUntyped(correction());
+        ((Map<String, Object>) ((List<Object>) c.get('items'))[0]).put('findings', new List<Object>{ sent.Id });
+        System.runAs(OnbTestFactory.officer()) {
+            OnbOfficerController.saveDecision(r.Id, 'return', state(0, null), JSON.serialize(c), version(r.Id));
+        }
+        Assert.areEqual('Returned', [SELECT Status__c FROM Consistency_Finding__c WHERE Id = :sent.Id].Status__c);
+        Assert.areEqual('Open', [SELECT Status__c FROM Consistency_Finding__c WHERE Id = :untouched.Id].Status__c);
+    }
+
+    @IsTest
     static void returnNeedsItemsWithComments() {
         Service_Request__c r = app('Under review', 1);
         String noComment = JSON.serialize(new Map<String, Object>{ 'items' => new List<Object>{ new Map<String, Object>{ 'step' => 'initial', 'title' => 'x', 'comment' => 'no' } } });

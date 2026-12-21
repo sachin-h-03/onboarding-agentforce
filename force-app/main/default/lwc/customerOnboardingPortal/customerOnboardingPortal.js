@@ -346,10 +346,7 @@ export default class CustomerOnboardingPortal extends LightningElement {
         const app = store.getApp(), merged = (store.getDraft(app.id) || {}).data || {}; // in the form's shape (e.g. mobile split)
         const all = keys.indexOf('contactMobile') > -1 ? keys.concat(['contactDial']) : keys;
         [this.j, this.oj].forEach((j) => {
-            if (!j || j.S.draftKey !== app.id) return;
-            all.forEach((k) => { if (blank(merged[k])) delete j.S.data[k]; else j.S.data[k] = JSON.parse(JSON.stringify(merged[k])); });
-            j.ensureData(); j.syncDerived();
-            if (!j.S.unlocked && !j.S.readOnly && j.isValid(0)) j.S.unlocked = true; // the agent answered the set-up questions
+            if (j && j.S.draftKey === app.id) j.takeAnswers(merged, all);
         });
         this.refreshApp();
         this.bump();
@@ -604,6 +601,11 @@ export default class CustomerOnboardingPortal extends LightningElement {
     get sharesTitle() { return this.j.step(this.sharesIndex).title; }
     // documents are a Stage 2 request: the generated templates are offered when the Authority asks for them
     // (documents generated on the Document Generation step are not offered again here)
+    /** Every supporting document the applicant may upload now, on all documents steps (bulk upload) */
+    get documentSlots() {
+        void this.version;
+        return this.j.S.def.steps.filter((st) => st.type === 'documents').flatMap((st) => (st.uploads || []).map((u) => ({ key: u.key, label: u.label, step: st.title })));
+    }
     get generatedDocs() { void this.version; return this.step.key !== 'documents' || this.readOnly || this.values.docGen ? [] : this.j.generatedDocs(); }
     get generatedCount() { void this.version; return this.j.generatedDocs().length; }
     get reviewBlocks() { void this.version; return reviewBlocks(this.j); }
@@ -959,6 +961,16 @@ export default class CustomerOnboardingPortal extends LightningElement {
             case 'ownership': S.data.ownership = d.state; j.changed(); return this.bump();
             case 'ubo-other': S.data.uboOther = d.list; j.changed(); return this.bump();
             case 'files': S.data.uploads = Object.assign({}, S.data.uploads, { [d.key]: d.files }); j.syncRecordDoc(d.key, d.files); j.changed(); return this.bump();
+            case 'file-put': { // bulk upload: the file is under d.key only ('' = nowhere); d.update: only when it is still there
+                if (S.readOnly || S.submitted || (d.key && !this.documentSlots.some((u) => u.key === d.key))) return undefined;
+                const up = Object.assign({}, S.data.uploads), same = (f) => f.id === d.file.id;
+                if (d.update && !(up[d.key] || []).some(same)) return undefined;
+                Object.keys(up).forEach((k) => { if (k !== d.key && (up[k] || []).some(same)) up[k] = up[k].filter((f) => !same(f)); });
+                const now = up[d.key] || [];
+                if (d.key) up[d.key] = now.some(same) ? now.map((f) => (same(f) ? d.file : f)) : now.concat([d.file]);
+                S.data.uploads = up; j.changed();
+                return this.bump();
+            }
             case 'rec-value': j.setRecordValue(d.step, d.rec, d.name, d.value); return this.bump();
             default: return undefined;
         }
